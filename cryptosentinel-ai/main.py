@@ -41,7 +41,7 @@ GEMINI_MODELS: List[str] = [
 app = FastAPI(
     title="MarketSentinel AI",
     description="Multi-Market AI Intelligence: Crypto, Stocks, Forex & News-Linked Analysis",
-    version="13.0.0",
+    version="15.0.0",
 )
 
 
@@ -303,7 +303,7 @@ async def serve_logo():
 
 @app.get("/health")
 async def health_check():
-    return {"status": "ok", "service": "MarketSentinel AI", "version": "13.0.0"}
+    return {"status": "ok", "service": "MarketSentinel AI", "version": "15.0.0"}
 
 
 @app.get("/markets")
