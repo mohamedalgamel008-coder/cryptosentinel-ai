@@ -17,6 +17,8 @@ from market_client import (
     fetch_coin_metrics,
     fetch_market_news,
     get_asset_info,
+    get_live_markets,
+    search_assets,
 )
 from risk_engine import analyze_coin_risk
 
@@ -39,7 +41,7 @@ GEMINI_MODELS: List[str] = [
 app = FastAPI(
     title="MarketSentinel AI",
     description="Multi-Market AI Intelligence: Crypto, Stocks, Forex & News-Linked Analysis",
-    version="12.0.0",
+    version="13.0.0",
 )
 
 
@@ -301,12 +303,18 @@ async def serve_logo():
 
 @app.get("/health")
 async def health_check():
-    return {"status": "ok", "service": "MarketSentinel AI", "version": "12.0.0"}
+    return {"status": "ok", "service": "MarketSentinel AI", "version": "13.0.0"}
 
 
 @app.get("/markets")
 async def list_markets():
-    return JSONResponse(content=MARKETS)
+    data = await get_live_markets()
+    return JSONResponse(content=data)
+
+@app.get("/search")
+async def search_market_assets(market: str = Query(default="crypto"), q: str = Query(default="")):
+    items = await search_assets(market, q)
+    return JSONResponse(content={"market": market, "q": q, "items": items})
 
 
 _TRANSLATE_CACHE: Dict[str, str] = {}

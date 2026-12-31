@@ -210,6 +210,45 @@
     }
 
     /* Two-Box Forex / Metals Pair Picker */
+
+    .search-box-wrap { position: relative; flex: 1; min-width: 240px; max-width: 480px; }
+    .search-input-wrap { position: relative; display: flex; align-items: center; }
+    .search-icon {
+      position: absolute; inset-inline-start: 13px; pointer-events: none;
+      color: var(--text-2); width: 16px; height: 16px;
+    }
+    .search-input {
+      width: 100%; background: var(--input-bg); color: var(--text);
+      border: 1px solid var(--border-strong); border-radius: 12px;
+      padding: 10px 14px; padding-inline-start: 38px;
+      font-family: inherit; font-size: 0.9rem; font-weight: 600;
+      outline: none; transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .search-input:focus { border-color: var(--text-2); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14); }
+    .search-results {
+      position: absolute; top: calc(100% + 6px); inset-inline-start: 0; inset-inline-end: 0;
+      max-height: 310px; overflow-y: auto; z-index: 60;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 14px; padding: 6px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.5);
+      display: none; flex-direction: column; gap: 2px;
+    }
+    .search-results.open { display: flex; }
+    .sr-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 11px; border-radius: 9px; border: none; background: transparent;
+      color: var(--text); font-family: inherit; font-size: 0.84rem; font-weight: 600;
+      cursor: pointer; text-align: start; width: 100%;
+    }
+    .sr-item:hover { background: var(--input-bg); }
+    .sr-left { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+    .sr-rank {
+      font-size: 0.7rem; font-weight: 800; color: var(--text-2);
+      background: var(--input-bg); border: 1px solid var(--border);
+      border-radius: 6px; padding: 2px 6px; flex-shrink: 0;
+    }
+    .sr-sym { font-size: 0.74rem; font-weight: 700; color: var(--muted); flex-shrink: 0; }
+
     .forex-pair-wrap {
       display: none; flex-direction: row; align-items: center; gap: 8px;
       flex-wrap: nowrap; white-space: nowrap; direction: ltr; flex-shrink: 0;
@@ -548,12 +587,14 @@
 
     <section class="selector-bar">
       <div class="selector-row">
-        <!-- Standard single selector for Crypto & Stocks -->
-        <div class="select-wrap" id="singleSelectWrap">
-          <select id="assetSelect" aria-label="Select asset"></select>
-          <span class="select-chevron">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-          </span>
+        <!-- Global live search combobox (Top 100 Crypto / Global Stocks / Forex & Metals) -->
+        <div class="search-box-wrap" id="searchBoxWrap">
+          <div class="search-input-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="assetSearchInput" class="search-input" type="text" autocomplete="off" placeholder="ابحث بالاسم أو الاختصار أو الترتيب (أفضل 100 عملة)..." />
+          </div>
+          <div class="search-results" id="searchResults"></div>
+          <select id="assetSelect" style="display:none;" aria-hidden="true"></select>
         </div>
 
         <!-- Dual Base / Quote selector for Forex & Metals -->
@@ -1143,6 +1184,103 @@
       runAll(true);
     }
 
+
+    let searchTimer = null;
+    let lastSearchItems = [];
+
+    function updateSearchPlaceholder() {
+      const inp = document.getElementById('assetSearchInput');
+      if (!inp) return;
+      if (currentLang === 'ar') {
+        inp.placeholder = currentMarket === 'crypto'
+          ? 'ابحث بالاسم أو الاختصار أو الترتيب (#1 - #100)...'
+          : (currentMarket === 'stocks'
+            ? 'ابحث بأي سهم أو اختصار (مثل NVDA أو Apple)...'
+            : 'ابحث بزوج فوركس أو معدن (مثل EUR/USD أو XAU)...');
+      } else {
+        inp.placeholder = currentMarket === 'crypto'
+          ? 'Search Top 100 crypto by name, ticker or #rank...'
+          : (currentMarket === 'stocks'
+            ? 'Search any stock by name or ticker (e.g. NVDA)...'
+            : 'Search forex pair or metal (e.g. EUR/USD)...');
+      }
+    }
+
+    function renderSearchDropdown(items) {
+      const box = document.getElementById('searchResults');
+      if (!box) return;
+      lastSearchItems = items || [];
+      box.innerHTML = '';
+      if (!lastSearchItems.length) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'padding:10px;font-size:0.82rem;color:var(--muted);text-align:center;';
+        empty.textContent = currentLang === 'ar' ? 'لا توجد نتائج مطابقة' : 'No matching assets';
+        box.appendChild(empty);
+        box.classList.add('open');
+        return;
+      }
+      lastSearchItems.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sr-item';
+        const rankHtml = item.rank ? `<span class="sr-rank">#${item.rank}</span>` : '';
+        btn.innerHTML = `<span class="sr-left">${rankHtml}<span class="sr-name"></span></span><span class="sr-sym"></span>`;
+        btn.querySelector('.sr-name').textContent = item.name || item.label;
+        btn.querySelector('.sr-sym').textContent = item.short || '';
+        btn.onclick = () => {
+          document.getElementById('assetSearchInput').value = item.label;
+          box.classList.remove('open');
+          // Ensure asset exists in local catalog so chips/labels work
+          const list = marketsCatalog[currentMarket] || [];
+          if (!list.some(x => x.id === item.id)) list.push(item);
+          selectAsset(item.id);
+        };
+        box.appendChild(btn);
+      });
+      box.classList.add('open');
+    }
+
+    async function performAssetSearch(query) {
+      try {
+        const res = await fetch(`/search?market=${currentMarket}&q=${encodeURIComponent(query)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        renderSearchDropdown(data.items || []);
+      } catch (_) {}
+    }
+
+    function bindAssetSearch() {
+      const inp = document.getElementById('assetSearchInput');
+      const box = document.getElementById('searchResults');
+      if (!inp || !box) return;
+      inp.addEventListener('focus', () => {
+        const q = inp.value.trim();
+        const curItem = (marketsCatalog[currentMarket] || []).find(x => x.id === currentAsset);
+        if (curItem && q === curItem.label) performAssetSearch('');
+        else performAssetSearch(q);
+      });
+      inp.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => performAssetSearch(inp.value.trim()), 180);
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && lastSearchItems.length) {
+          e.preventDefault();
+          const top = lastSearchItems[0];
+          inp.value = top.label;
+          box.classList.remove('open');
+          const list = marketsCatalog[currentMarket] || [];
+          if (!list.some(x => x.id === top.id)) list.push(top);
+          selectAsset(top.id);
+        } else if (e.key === 'Escape') {
+          box.classList.remove('open');
+        }
+      });
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#searchBoxWrap')) box.classList.remove('open');
+      });
+    }
+
     function populateAssetsForMarket(market) {
       const isFx = market === 'forex';
       document.getElementById('singleSelectWrap').style.display = isFx ? 'none' : 'inline-flex';
@@ -1172,6 +1310,9 @@
       if (list.length) {
         currentAsset = list[0].id;
         if (!isFx) document.getElementById('assetSelect').value = currentAsset;
+      const curObj = (marketsCatalog[currentMarket] || []).find(x => x.id === currentAsset);
+      const srInp = document.getElementById('assetSearchInput');
+      if (srInp && curObj) srInp.value = curObj.label;
         updateActiveChip();
       }
     }
@@ -1868,6 +2009,7 @@
       applyLanguageStrings();
       populateAssetsForMarket('crypto');
       document.getElementById('assetSelect').addEventListener('change', (e) => selectAsset(e.target.value));
+      bindAssetSearch();
       document.getElementById('fxBase').addEventListener('change', applyForexPair);
       document.getElementById('fxQuote').addEventListener('change', applyForexPair);
       loadNews();

@@ -46,6 +46,22 @@ MARKETS: Dict[str, List[Dict[str, str]]] = {
         {"id": "amd", "label": "AMD (AMD)", "short": "AMD", "yahoo": "AMD", "coinbase": ""},
         {"id": "spy", "label": "S&P 500 ETF (SPY)", "short": "SPY", "yahoo": "SPY", "coinbase": ""},
         {"id": "qqq", "label": "Nasdaq 100 ETF (QQQ)", "short": "QQQ", "yahoo": "QQQ", "coinbase": ""},
+        {"id": "nflx", "label": "Netflix (NFLX)", "short": "NFLX", "yahoo": "NFLX", "coinbase": ""},
+        {"id": "avgo", "label": "Broadcom (AVGO)", "short": "AVGO", "yahoo": "AVGO", "coinbase": ""},
+        {"id": "pltr", "label": "Palantir (PLTR)", "short": "PLTR", "yahoo": "PLTR", "coinbase": ""},
+        {"id": "jpm", "label": "JPMorgan Chase (JPM)", "short": "JPM", "yahoo": "JPM", "coinbase": ""},
+        {"id": "v", "label": "Visa (V)", "short": "V", "yahoo": "V", "coinbase": ""},
+        {"id": "wmt", "label": "Walmart (WMT)", "short": "WMT", "yahoo": "WMT", "coinbase": ""},
+        {"id": "intc", "label": "Intel (INTC)", "short": "INTC", "yahoo": "INTC", "coinbase": ""},
+        {"id": "tsm", "label": "TSMC (TSM)", "short": "TSM", "yahoo": "TSM", "coinbase": ""},
+        {"id": "arm", "label": "ARM Holdings (ARM)", "short": "ARM", "yahoo": "ARM", "coinbase": ""},
+        {"id": "uber", "label": "Uber (UBER)", "short": "UBER", "yahoo": "UBER", "coinbase": ""},
+        {"id": "coin", "label": "Coinbase (COIN)", "short": "COIN", "yahoo": "COIN", "coinbase": ""},
+        {"id": "mstr", "label": "MicroStrategy (MSTR)", "short": "MSTR", "yahoo": "MSTR", "coinbase": ""},
+        {"id": "baba", "label": "Alibaba (BABA)", "short": "BABA", "yahoo": "BABA", "coinbase": ""},
+        {"id": "dis", "label": "Disney (DIS)", "short": "DIS", "yahoo": "DIS", "coinbase": ""},
+        {"id": "ko", "label": "Coca-Cola (KO)", "short": "KO", "yahoo": "KO", "coinbase": ""},
+        {"id": "nke", "label": "Nike (NKE)", "short": "NKE", "yahoo": "NKE", "coinbase": ""},
     ],
     "forex": [
         {"id": "eurusd", "label": "EUR / USD", "short": "EUR/USD", "yahoo": "EURUSD=X", "coinbase": ""},
@@ -56,6 +72,16 @@ MARKETS: Dict[str, List[Dict[str, str]]] = {
         {"id": "silver", "label": "Silver (XAG / USD)", "short": "XAG/USD", "yahoo": "SI=F", "coinbase": ""},
         {"id": "oil", "label": "Crude Oil (WTI / USD)", "short": "WTI/USD", "yahoo": "CL=F", "coinbase": ""},
         {"id": "dxy", "label": "US Dollar Index (DXY)", "short": "DXY", "yahoo": "DX-Y.NYB", "coinbase": ""},
+        {"id": "usdchf", "label": "USD / CHF", "short": "USD/CHF", "yahoo": "CHF=X", "coinbase": ""},
+        {"id": "audusd", "label": "AUD / USD", "short": "AUD/USD", "yahoo": "AUDUSD=X", "coinbase": ""},
+        {"id": "usdcad", "label": "USD / CAD", "short": "USD/CAD", "yahoo": "CAD=X", "coinbase": ""},
+        {"id": "nzdusd", "label": "NZD / USD", "short": "NZD/USD", "yahoo": "NZDUSD=X", "coinbase": ""},
+        {"id": "eurgbp", "label": "EUR / GBP", "short": "EUR/GBP", "yahoo": "EURGBP=X", "coinbase": ""},
+        {"id": "eurjpy", "label": "EUR / JPY", "short": "EUR/JPY", "yahoo": "EURJPY=X", "coinbase": ""},
+        {"id": "gbpjpy", "label": "GBP / JPY", "short": "GBP/JPY", "yahoo": "GBPJPY=X", "coinbase": ""},
+        {"id": "usdsar", "label": "USD / SAR", "short": "USD/SAR", "yahoo": "SAR=X", "coinbase": ""},
+        {"id": "usdaed", "label": "USD / AED", "short": "USD/AED", "yahoo": "AED=X", "coinbase": ""},
+        {"id": "natgas", "label": "Natural Gas (NG / USD)", "short": "NG/USD", "yahoo": "NG=F", "coinbase": ""},
     ],
 }
 
@@ -109,8 +135,20 @@ def _round_price(value: float, ref: Optional[float] = None) -> float:
 
 def get_asset_info(asset_id: str) -> Dict[str, str]:
     key = asset_id.strip().lower()
+    if key in _DYNAMIC_CRYPTO_INDEX:
+        return _DYNAMIC_CRYPTO_INDEX[key]
     if key in ASSET_INDEX:
         return ASSET_INDEX[key]
+    if key.startswith("stk_"):
+        sym = key[4:].upper().strip()
+        return {
+            "id": key,
+            "label": sym,
+            "short": sym,
+            "yahoo": sym,
+            "coinbase": "",
+            "market": "stocks",
+        }
     # Dynamic Forex / Metals pair: fx_BASE_QUOTE (e.g. fx_eur_egp or fx_xau_usd)
     if key.startswith("fx_"):
         parts = key.upper().split("_")
@@ -426,3 +464,138 @@ async def fetch_market_news(market: str = "crypto") -> List[Dict[str, str]]:
     elif cached:
         return cached["items"]
     return items
+
+
+TOP100_TTL_SECONDS = 1800  # 30 minutes
+_TOP100_CACHE: Dict[str, Any] = {"ts": 0.0, "items": []}
+_DYNAMIC_CRYPTO_INDEX: Dict[str, Dict[str, Any]] = {}
+
+async def fetch_top100_crypto() -> List[Dict[str, Any]]:
+    """Fetch live Top 100 crypto ranked by market cap; drops coins that leave Top 100."""
+    now = time.time()
+    if _TOP100_CACHE["items"] and (now - _TOP100_CACHE["ts"]) < TOP100_TTL_SECONDS:
+        return _TOP100_CACHE["items"]
+
+    url = f"{COINGECKO_BASE}/coins/markets"
+    params = {
+        "vs_currency": "usd",
+        "order": "market_cap_desc",
+        "per_page": 100,
+        "page": 1,
+        "sparkline": "false",
+    }
+    try:
+        async with httpx.AsyncClient(timeout=8.0, headers=_browser_headers()) as client:
+            resp = await client.get(url, params=params)
+            if resp.status_code == 200:
+                rows = resp.json() or []
+                items: List[Dict[str, Any]] = []
+                new_idx: Dict[str, Dict[str, Any]] = {}
+                for idx, row in enumerate(rows[:100], start=1):
+                    cg_id = str(row.get("id", "")).strip().lower()
+                    sym = str(row.get("symbol", "")).strip().upper()
+                    name = str(row.get("name", sym)).strip()
+                    if not cg_id or not sym:
+                        continue
+                    # Preserve curated Yahoo ticker overrides where Yahoo uses a numeric suffix
+                    existing = ASSET_INDEX.get(cg_id)
+                    yahoo_sym = existing["yahoo"] if existing else f"{sym}-USD"
+                    coinbase_sym = existing.get("coinbase", f"{sym}-USD") if existing else f"{sym}-USD"
+                    entry = {
+                        "id": cg_id,
+                        "rank": int(row.get("market_cap_rank") or idx),
+                        "label": f"{name} ({sym})",
+                        "name": name,
+                        "short": sym,
+                        "yahoo": yahoo_sym,
+                        "coinbase": coinbase_sym,
+                        "market": "crypto",
+                    }
+                    items.append(entry)
+                    new_idx[cg_id] = entry
+                if items:
+                    _TOP100_CACHE["ts"] = now
+                    _TOP100_CACHE["items"] = items
+                    _DYNAMIC_CRYPTO_INDEX.clear()
+                    _DYNAMIC_CRYPTO_INDEX.update(new_idx)
+                    return items
+    except Exception:
+        pass
+
+    # Fallback to last successful Top 100 or built-in list
+    if _TOP100_CACHE["items"]:
+        return _TOP100_CACHE["items"]
+    return [
+        {**item, "rank": i, "name": item["label"].split(" (")[0], "market": "crypto"}
+        for i, item in enumerate(MARKETS["crypto"], start=1)
+    ]
+
+async def get_live_markets() -> Dict[str, List[Dict[str, Any]]]:
+    top_crypto = await fetch_top100_crypto()
+    return {
+        "crypto": top_crypto,
+        "stocks": MARKETS["stocks"],
+        "forex": MARKETS["forex"],
+    }
+
+async def search_assets(market: str, q: str) -> List[Dict[str, Any]]:
+    mkt = market.strip().lower()
+    query = q.strip().lower().lstrip("#")
+    if mkt == "crypto":
+        top = await fetch_top100_crypto()
+        if not query:
+            return top[:30]
+        hits = [
+            it for it in top
+            if query in it["short"].lower()
+            or query in it["label"].lower()
+            or query in it["id"].lower()
+            or str(it.get("rank", "")) == query
+        ]
+        return hits[:25]
+
+    if mkt == "forex":
+        base_list = MARKETS["forex"]
+        if not query:
+            return base_list
+        return [
+            it for it in base_list
+            if query in it["short"].lower() or query in it["label"].lower() or query in it["id"].lower()
+        ][:25]
+
+    # Stocks: search local catalog + live Yahoo Finance autocomplete!
+    local = [
+        it for it in MARKETS["stocks"]
+        if not query or query in it["short"].lower() or query in it["label"].lower()
+    ]
+    if not query:
+        return local[:30]
+
+    seen = {it["yahoo"].upper() for it in local}
+    results = list(local)
+    try:
+        async with httpx.AsyncClient(timeout=4.0, headers=_browser_headers()) as client:
+            resp = await client.get(
+                "https://query1.finance.yahoo.com/v1/finance/search",
+                params={"q": q.strip(), "quotesCount": 12, "newsCount": 0},
+            )
+            if resp.status_code == 200:
+                quotes = (resp.json() or {}).get("quotes") or []
+                for qt in quotes:
+                    sym = str(qt.get("symbol", "")).upper().strip()
+                    qtype = str(qt.get("quoteType", "")).upper()
+                    if not sym or sym in seen or qtype not in ("EQUITY", "ETF", "INDEX"):
+                        continue
+                    seen.add(sym)
+                    name = str(qt.get("shortname") or qt.get("longname") or sym).strip()
+                    results.append({
+                        "id": f"stk_{sym.lower()}",
+                        "label": f"{name} ({sym})",
+                        "short": sym,
+                        "yahoo": sym,
+                        "coinbase": "",
+                        "market": "stocks",
+                    })
+    except Exception:
+        pass
+    return results[:25]
