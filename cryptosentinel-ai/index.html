@@ -167,13 +167,13 @@
     }
     .theme-dot {
       width: 18px; height: 18px; border-radius: 50%;
-      border: 2px solid transparent; cursor: pointer;
+      border: 2px solid transparent; padding: 0; background-clip: padding-box; overflow: hidden; cursor: pointer; appearance: none; -webkit-appearance: none;
       transition: transform 0.2s ease, border-color 0.2s ease;
     }
     .theme-dot.active { border-color: #22c55e; transform: scale(1.1); }
     .theme-dot.dark { background: #09090b; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.45); }
     .theme-dot.light { background: #ffffff; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.35); }
-    .theme-dot.midnight { background: linear-gradient(135deg, #0b1930, #38bdf8); }
+    .theme-dot.midnight { background: #1d4ed8; box-shadow: inset 0 0 0 1px rgba(147, 197, 253, 0.45); background-clip: padding-box; overflow: hidden; }
 
     .lang-toggle {
       display: inline-flex; background: var(--surface);
@@ -297,6 +297,11 @@
     #chartPanel {
       transform-origin: right top;
       will-change: flex-basis, width, transform, box-shadow;
+      transition:
+        flex-basis var(--expand-duration) var(--ease),
+        width var(--expand-duration) var(--ease),
+        border-color var(--expand-duration) var(--ease),
+        box-shadow var(--expand-duration) var(--ease);
     }
     html[dir="ltr"] #chartPanel { transform-origin: left top; }
     #aiPanel {
@@ -313,6 +318,31 @@
       flex: 1 1 100%; width: 100%;
       animation: waterDropGlide 1.45s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
+
+    .dd-wrap { position: relative; display: inline-block; }
+    .dd-trigger {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--input-bg); color: var(--text);
+      border: 1px solid var(--border-strong); border-radius: 10px;
+      padding: 6px 12px; font-family: inherit; font-size: 0.8rem; font-weight: 700;
+      cursor: pointer; transition: all 0.2s var(--ease);
+    }
+    .dd-trigger:hover { border-color: var(--text-2); }
+    .dd-trigger svg { width: 13px; height: 13px; transition: transform 0.2s ease; }
+    .dd-wrap.open .dd-trigger svg { transform: rotate(180deg); }
+    .dd-menu {
+      position: absolute; top: calc(100% + 6px); inset-inline-start: 0;
+      min-width: 128px; padding: 5px; border-radius: 12px;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+      display: none; flex-direction: column; gap: 2px; z-index: 40;
+    }
+    .dd-wrap.open .dd-menu { display: flex; }
+    .dd-menu .tb-btn {
+      width: 100%; text-align: start; padding: 7px 11px; border-radius: 8px;
+      font-size: 0.8rem;
+    }
+
     .magic-ai-btn {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 6px 13px; border-radius: 10px;
@@ -622,26 +652,38 @@
         </div>
 
         <div class="chart-toolbar">
-          <div class="pill-group" id="tfGroup">
-            <button class="tb-btn" type="button" data-tf="1m" onclick="setTimeframe('1m')">1د</button>
-            <button class="tb-btn" type="button" data-tf="30m" onclick="setTimeframe('30m')">نص ساعة</button>
-            <button class="tb-btn" type="button" data-tf="1h" onclick="setTimeframe('1h')">ساعة</button>
-            <button class="tb-btn active" type="button" data-tf="1d" onclick="setTimeframe('1d')">يوم</button>
-            <button class="tb-btn" type="button" data-tf="1w" onclick="setTimeframe('1w')">أسبوع</button>
-            <button class="tb-btn" type="button" data-tf="1mo" onclick="setTimeframe('1mo')">شهر</button>
-            <button class="tb-btn" type="button" data-tf="1y" onclick="setTimeframe('1y')">سنة</button>
-            <button class="tb-btn" type="button" data-tf="max" onclick="setTimeframe('max')">أقصى مدة</button>
+          <div class="dd-wrap" id="tfDropdown">
+            <button class="dd-trigger" type="button" onclick="toggleMenuDropdown('tfDropdown')">
+              <span id="tfCurrentLabel">يوم</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="dd-menu" id="tfGroup">
+              <button class="tb-btn" type="button" data-tf="1m" onclick="setTimeframe('1m')">1د</button>
+              <button class="tb-btn" type="button" data-tf="30m" onclick="setTimeframe('30m')">نص ساعة</button>
+              <button class="tb-btn" type="button" data-tf="1h" onclick="setTimeframe('1h')">ساعة</button>
+              <button class="tb-btn active" type="button" data-tf="1d" onclick="setTimeframe('1d')">يوم</button>
+              <button class="tb-btn" type="button" data-tf="1w" onclick="setTimeframe('1w')">أسبوع</button>
+              <button class="tb-btn" type="button" data-tf="1mo" onclick="setTimeframe('1mo')">شهر</button>
+              <button class="tb-btn" type="button" data-tf="1y" onclick="setTimeframe('1y')">سنة</button>
+              <button class="tb-btn" type="button" data-tf="max" onclick="setTimeframe('max')">أقصى مدة</button>
+            </div>
+          </div>
+          <div class="dd-wrap" id="typeDropdown">
+            <button class="dd-trigger" type="button" onclick="toggleMenuDropdown('typeDropdown')">
+              <span id="typeCurrentLabel">مساحة</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="dd-menu" id="typeGroup">
+              <button class="tb-btn active" type="button" data-type="area" onclick="setChartType('area')">مساحة</button>
+              <button class="tb-btn" type="button" data-type="line" onclick="setChartType('line')">خط</button>
+              <button class="tb-btn" type="button" data-type="candles" onclick="setChartType('candles')">شموع</button>
+              <button class="tb-btn" type="button" data-type="heikin" onclick="setChartType('heikin')">هايكين آشي</button>
+            </div>
           </div>
           <button class="magic-ai-btn" id="aiForecastBtn" type="button" onclick="toggleAiForecast()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg>
             <span id="aiForecastBtnText">توقّع AI</span>
           </button>
-          <div class="pill-group" id="typeGroup">
-            <button class="tb-btn active" type="button" data-type="area" onclick="setChartType('area')">مساحة</button>
-            <button class="tb-btn" type="button" data-type="line" onclick="setChartType('line')">خط</button>
-            <button class="tb-btn" type="button" data-type="candles" onclick="setChartType('candles')">شموع</button>
-            <button class="tb-btn" type="button" data-type="heikin" onclick="setChartType('heikin')">هايكين آشي</button>
-          </div>
           <div class="zoom-group">
             <button class="zoom-btn" type="button" onclick="zoomChart(1.3)">+</button>
             <button class="zoom-btn" type="button" onclick="zoomChart(0.76)">−</button>
@@ -1201,7 +1243,20 @@
       priceChart.update();
     }
 
+    function toggleMenuDropdown(id) {
+      const el = document.getElementById(id);
+      const willOpen = !el.classList.contains('open');
+      document.querySelectorAll('.dd-wrap.open').forEach(d => d.classList.remove('open'));
+      if (willOpen) el.classList.add('open');
+    }
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.dd-wrap')) {
+        document.querySelectorAll('.dd-wrap.open').forEach(d => d.classList.remove('open'));
+      }
+    });
+
     function setTimeframe(tf) {
+      document.querySelectorAll('.dd-wrap.open').forEach(d => d.classList.remove('open'));
       if (currentTf === tf) return;
       currentTf = tf;
       document.querySelectorAll('#tfGroup .tb-btn').forEach(b => b.classList.toggle('active', b.dataset.tf === tf));
@@ -1277,29 +1332,65 @@
       }
 
       if (showAiForecast && prices.length > 2) {
-        const steps = 12;
-        const lastP = Number(prices[prices.length - 1]);
-        const targetBase = (aiData && Number(aiData.base_target) > 0) ? Number(aiData.base_target) : lastP * (isUp ? 1.035 : 0.97);
-        const targetBull = (aiData && Number(aiData.bullish_target) > 0) ? Number(aiData.bullish_target) : Math.max(targetBase * 1.04, lastP * 1.06);
-        const targetBear = (aiData && Number(aiData.bearish_target) > 0) ? Number(aiData.bearish_target) : Math.min(targetBase * 0.96, lastP * 0.94);
+        // Compress history to < 1/3 of chart width so the AI future wave dominates!
+        const histKeep = Math.max(6, Math.min(10, Math.round(prices.length * 0.25)));
+        const trimStart = Math.max(0, prices.length - histKeep);
+        activeCandles = activeCandles.slice(trimStart);
+        labels.splice(0, trimStart);
+        prices.splice(0, trimStart);
+        datasets.forEach(ds => { ds.data = ds.data.slice(trimStart); });
 
+        // Recompute Y bounds from visible history
+        yMinFinal = Math.min(...activeCandles.map(c => c.low));
+        yMaxFinal = Math.max(...activeCandles.map(c => c.high));
+
+        const steps = currentTf === '1y' ? 24 : 20;
+        const lastP = Number(prices[prices.length - 1]);
+        const lastTs = activeCandles[activeCandles.length - 1]?.ts || Math.floor(Date.now() / 1000);
+        const trendMode = (aiData && aiData.trend) ? aiData.trend : (isUp ? 'BULLISH' : 'BEARISH');
+        const isBearForecast = trendMode === 'BEARISH';
+
+        const targetBase = (aiData && Number(aiData.base_target) > 0)
+          ? Number(aiData.base_target)
+          : lastP * (isBearForecast ? 0.94 : 1.05);
+        const targetBull = (aiData && Number(aiData.bullish_target) > 0)
+          ? Number(aiData.bullish_target)
+          : Math.max(targetBase * 1.05, lastP * 1.08);
+        const targetBear = (aiData && Number(aiData.bearish_target) > 0)
+          ? Number(aiData.bearish_target)
+          : Math.min(targetBase * 0.95, lastP * 0.92);
+
+        // Real future timestamp step per timeframe (1y shows all 12 months ahead!)
+        const stepSecMap = {
+          '1m': 60,
+          '30m': 90,
+          '1h': 180,
+          '1d': 4320,
+          '1w': 30240,
+          '1mo': 129600,
+          '1y': Math.round((365 * 86400) / steps),
+          'max': Math.round((5 * 365 * 86400) / steps),
+        };
+        const stepSec = stepSecMap[currentTf] || 86400;
         const futureLabels = [];
         for (let i = 1; i <= steps; i++) {
-          futureLabels.push(currentLang === 'ar' ? `AI +${i}` : `AI +${i}`);
+          const fTs = lastTs + stepSec * i;
+          futureLabels.push(formatLabel(fTs, currentTf));
         }
+
         const padNulls = new Array(labels.length - 1).fill(null);
         const baseCurve = [...padNulls, lastP];
         const bullCurve = [...padNulls, lastP];
         const bearCurve = [...padNulls, lastP];
-        const span = Math.max(Math.abs(targetBull - targetBear) * 0.08, lastP * 0.004);
+        const waveAmp = Math.max(Math.abs(targetBull - targetBear) * 0.14, lastP * 0.009);
 
         for (let i = 1; i <= steps; i++) {
           const tFrac = i / steps;
-          const ease = 1 - Math.pow(1 - tFrac, 2);
-          const wave = Math.sin(tFrac * Math.PI * 2.2) * span * (1 - tFrac * 0.35);
+          const ease = 1 - Math.pow(1 - tFrac, 1.85);
+          const wave = (Math.sin(tFrac * Math.PI * 3.4) * 0.72 + Math.cos(tFrac * Math.PI * 6.0) * 0.28) * waveAmp * (0.45 + 0.55 * Math.sin(tFrac * Math.PI));
           const bp = lastP + (targetBase - lastP) * ease + wave;
-          const hp = lastP + (targetBull - lastP) * ease + wave * 0.4;
-          const lp = lastP + (targetBear - lastP) * ease + wave * 0.4;
+          const hp = lastP + (targetBull - lastP) * ease + wave * 0.45;
+          const lp = lastP + (targetBear - lastP) * ease + wave * 0.45;
           baseCurve.push(bp);
           bullCurve.push(hp);
           bearCurve.push(lp);
@@ -1307,7 +1398,6 @@
           yMaxFinal = Math.max(yMaxFinal, hp, bp);
         }
 
-        // Extend labels & pad real datasets with nulls
         const fullLabels = [...labels, ...futureLabels];
         labels.length = 0;
         labels.push(...fullLabels);
@@ -1315,40 +1405,45 @@
           ds.data = [...ds.data, ...new Array(steps).fill(null)];
         });
 
+        const forecastColor = isBearForecast ? '#f43f5e' : '#38bdf8';
+        const bandBg = isBearForecast ? 'rgba(244, 63, 94, 0.11)' : 'rgba(167, 139, 250, 0.11)';
+        const bandStroke = isBearForecast ? 'rgba(244, 63, 94, 0.38)' : 'rgba(167, 139, 250, 0.40)';
+
         datasets.push({
           label: 'AI Upper Band',
           data: bullCurve,
-          borderColor: 'rgba(167, 139, 250, 0.38)',
+          borderColor: bandStroke,
           borderWidth: 1,
           borderDash: [3, 4],
           pointRadius: 0,
           fill: '+1',
-          backgroundColor: 'rgba(167, 139, 250, 0.10)',
-          tension: 0.38,
+          backgroundColor: bandBg,
+          tension: 0.42,
         });
         datasets.push({
           label: 'AI Lower Band',
           data: bearCurve,
-          borderColor: 'rgba(56, 189, 248, 0.32)',
+          borderColor: bandStroke,
           borderWidth: 1,
           borderDash: [3, 4],
           pointRadius: 0,
           fill: false,
-          tension: 0.38,
+          tension: 0.42,
         });
         datasets.push({
           label: I18N[currentLang].forecastLabel || 'AI Forecast',
           data: baseCurve,
-          borderColor: '#38bdf8',
-          borderWidth: 2.6,
+          borderColor: forecastColor,
+          borderWidth: 2.8,
           borderDash: [7, 5],
-          pointRadius: baseCurve.map((_, idx) => idx === baseCurve.length - 1 ? 5.5 : 0),
-          pointBackgroundColor: '#a78bfa',
+          pointRadius: baseCurve.map((_, idx) => idx === baseCurve.length - 1 ? 6 : 0),
+          pointBackgroundColor: forecastColor,
           pointBorderColor: '#ffffff',
           pointBorderWidth: 1.8,
           fill: false,
-          tension: 0.38,
+          tension: 0.42,
           _isAiForecast: true,
+          _isBearForecast: isBearForecast,
         });
       }
 
@@ -1399,7 +1494,7 @@
       const grid = document.getElementById('newsGrid');
       grid.innerHTML = `<div style="color:var(--muted);font-size:0.85rem;">${I18N[currentLang].newsEmpty}</div>`;
       try {
-        const res = await fetch(`/news/${currentMarket}`);
+        const res = await fetch(`/news/${currentMarket}?lang=${currentLang}`);
         if (!res.ok) return;
         const data = await res.json();
         grid.innerHTML = '';
@@ -1423,7 +1518,22 @@
       const bulEl = document.getElementById('lblBullLine');
       if (supEl && t.tfSupport) supEl.textContent = t.tfSupport[currentTf] || t.lblSupport;
       if (resEl && t.tfResist) resEl.textContent = t.tfResist[currentTf] || t.lblResistance;
-      if (bulEl && t.tfTarget) bulEl.textContent = t.tfTarget[currentTf] || t.lblBullLine;
+      const isBearish = lastAiData && activeAiAsset === currentAsset && activeAiTf === currentTf && lastAiData.trend === 'BEARISH';
+      if (bulEl) {
+        if (isBearish) {
+          bulEl.textContent = currentLang === 'ar'
+            ? `الهدف الهابط (AI) · ${t.tfLabels[currentTf] || currentTf}`
+            : `Bearish AI Target (${t.tfLabels[currentTf] || currentTf})`;
+          bulEl.style.color = '#ef4444';
+        } else {
+          bulEl.textContent = (t.tfTarget && t.tfTarget[currentTf]) || t.lblBullLine;
+          bulEl.style.color = 'var(--target)';
+        }
+      }
+      const tfLblEl = document.getElementById('tfCurrentLabel');
+      if (tfLblEl) tfLblEl.textContent = t.tfLabels[currentTf] || currentTf;
+      const typeLblEl = document.getElementById('typeCurrentLabel');
+      if (typeLblEl) typeLblEl.textContent = t.typeLabels[currentChartType] || currentChartType;
       const fbTxt = document.getElementById('aiForecastBtnText');
       if (fbTxt) fbTxt.textContent = showAiForecast ? t.forecastBtnActive : t.forecastBtn;
     }
@@ -1465,12 +1575,13 @@
         }
         // Glowing AI tag at endpoint
         if (lastPt && Number.isFinite(lastPt.x) && Number.isFinite(lastPt.y)) {
-          const text = 'AI';
+          const isBear = !!chart.data.datasets[dsIdx]._isBearForecast;
+          const text = isBear ? 'AI ↓' : 'AI ↑';
           ctx.font = 'bold 11px Inter, Cairo, sans-serif';
-          const tw = ctx.measureText(text).width + 12;
+          const tw = ctx.measureText(text).width + 14;
           const bx = Math.min(lastPt.x - tw / 2, chart.chartArea.right - tw - 2);
-          const by = Math.max(chart.chartArea.top + 4, lastPt.y - 24);
-          ctx.fillStyle = 'rgba(124, 58, 237, 0.92)';
+          const by = Math.max(chart.chartArea.top + 4, lastPt.y - 26);
+          ctx.fillStyle = isBear ? 'rgba(225, 29, 72, 0.92)' : 'rgba(124, 58, 237, 0.92)';
           ctx.beginPath();
           ctx.roundRect(bx, by, tw, 18, 6);
           ctx.fill();
@@ -1517,7 +1628,8 @@
       document.getElementById('valBear').textContent = fmtPrice(ai.bearish_target);
       document.getElementById('valBase').textContent = fmtPrice(ai.base_target);
       document.getElementById('valBull').textContent = fmtPrice(ai.bullish_target);
-      document.getElementById('valBullLine').textContent = fmtPrice(ai.bullish_target);
+      document.getElementById('valBullLine').textContent = fmtPrice(ai.trend === 'BEARISH' ? ai.bearish_target : ai.bullish_target);
+      updateLevelLabels();
       if (ai.indicators) updateIndicatorsUI(ai.indicators);
 
       const ul = document.getElementById('factorsList');

@@ -39,7 +39,7 @@ GEMINI_MODELS: List[str] = [
 app = FastAPI(
     title="MarketSentinel AI",
     description="Multi-Market AI Intelligence: Crypto, Stocks, Forex & News-Linked Analysis",
-    version="8.0.0",
+    version="9.0.0",
 )
 
 
@@ -301,7 +301,7 @@ async def serve_logo():
 
 @app.get("/health")
 async def health_check():
-    return {"status": "ok", "service": "MarketSentinel AI", "version": "8.0.0"}
+    return {"status": "ok", "service": "MarketSentinel AI", "version": "9.0.0"}
 
 
 @app.get("/markets")
@@ -309,10 +309,40 @@ async def list_markets():
     return JSONResponse(content=MARKETS)
 
 
+_TRANSLATE_CACHE: Dict[str, str] = {}
+
+async def _translate_en_to_ar(text: str, client: httpx.AsyncClient) -> str:
+    if not text:
+        return text
+    if text in _TRANSLATE_CACHE:
+        return _TRANSLATE_CACHE[text]
+    try:
+        resp = await client.get(
+            "https://translate.googleapis.com/translate_a/single",
+            params={"client": "gtx", "sl": "en", "tl": "ar", "dt": "t", "q": text},
+        )
+        if resp.status_code == 200:
+            data = resp.json()
+            if isinstance(data, list) and data and isinstance(data[0], list):
+                translated = "".join(part[0] for part in data[0] if isinstance(part, list) and part and part[0])
+                if translated.strip():
+                    _TRANSLATE_CACHE[text] = translated.strip()
+                    return _TRANSLATE_CACHE[text]
+    except Exception:
+        pass
+    return text
+
 @app.get("/news/{market}")
-async def market_news(market: str):
+async def market_news(market: str, lang: str = Query(default="ar", pattern="^(ar|en)$")):
     items = await fetch_market_news(market)
-    return JSONResponse(content={"market": market, "items": items})
+    if lang == "ar" and items:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(3.5, connect=2.0)) as client:
+            titles = await asyncio.gather(*[_translate_en_to_ar(it.get("title", ""), client) for it in items[:6]])
+        translated_items = []
+        for idx, it in enumerate(items[:6]):
+            translated_items.append({**it, "title": titles[idx] if idx < len(titles) else it.get("title", "")})
+        return JSONResponse(content={"market": market, "lang": lang, "items": translated_items})
+    return JSONResponse(content={"market": market, "lang": lang, "items": items[:6]})
 
 
 @app.get("/config")
