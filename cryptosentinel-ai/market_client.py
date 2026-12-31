@@ -1,19 +1,22 @@
 import time
+import xml.etree.ElementTree as ET
 from typing import Any, Dict, List, Optional
 
 import httpx
 
 YAHOO_BASE = "https://query1.finance.yahoo.com/v8/finance/chart"
+YAHOO_RSS = "https://feeds.finance.yahoo.com/rss/2.0/headline"
 COINBASE_BASE = "https://api.exchange.coinbase.com"
 COINGECKO_BASE = "https://api.coingecko.com/api/v3"
 
 PRICE_TTL_SECONDS = 12
 CHART_TTL_SECONDS = 60
+NEWS_TTL_SECONDS = 600
 
 _PRICE_CACHE: Dict[str, Dict[str, Any]] = {}
 _CHART_CACHE: Dict[str, Dict[str, Any]] = {}
+_NEWS_CACHE: Dict[str, Dict[str, Any]] = {}
 
-# Unified Market Catalog: Crypto, Stocks, Forex & Metals
 MARKETS: Dict[str, List[Dict[str, str]]] = {
     "crypto": [
         {"id": "bitcoin", "label": "Bitcoin (BTC)", "short": "BTC", "yahoo": "BTC-USD", "coinbase": "BTC-USD"},
@@ -56,12 +59,17 @@ MARKETS: Dict[str, List[Dict[str, str]]] = {
     ],
 }
 
+MARKET_NEWS_SYMBOLS: Dict[str, str] = {
+    "crypto": "BTC-USD,ETH-USD,SOL-USD",
+    "stocks": "NVDA,AAPL,MSFT,SPY",
+    "forex": "EURUSD=X,GC=F,DX-Y.NYB",
+}
+
 ASSET_INDEX: Dict[str, Dict[str, str]] = {}
 for _mkt, _items in MARKETS.items():
     for _item in _items:
         ASSET_INDEX[_item["id"]] = {**_item, "market": _mkt}
 
-# Timeframe config for Yahoo Finance v8
 TIMEFRAME_MAP: Dict[str, Dict[str, str]] = {
     "1m": {"interval": "1m", "range": "1d", "cg_days": "1"},
     "2m": {"interval": "2m", "range": "1d", "cg_days": "1"},
@@ -76,7 +84,7 @@ TIMEFRAME_MAP: Dict[str, Dict[str, str]] = {
 def _browser_headers() -> Dict[str, str]:
     return {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-        "Accept": "application/json,text/plain,*/*",
+        "Accept": "application/json,text/xml,application/xml,text/plain,*/*",
     }
 
 
@@ -100,13 +108,11 @@ def get_asset_info(asset_id: str) -> Dict[str, str]:
 
 async def _fetch_yahoo_chart_raw(yahoo_symbol: str, interval: str, range_str: str) -> Optional[Dict[str, Any]]:
     url = f"{YAHOO_BASE}/{yahoo_symbol}"
-    params = {"interval": interval, "range": range_str}
     async with httpx.AsyncClient(timeout=10.0, headers=_browser_headers()) as client:
-        resp = await client.get(url, params=params)
+        resp = await client.get(url, params={"interval": interval, "range": range_str})
         if resp.status_code != 200:
             return None
-        payload = resp.json()
-    results = (payload.get("chart") or {}).get("result") or []
+        results = ((resp.json() or {}).get("chart") or {}).get("result") or []
     return results[0] if results else None
 
 
@@ -121,27 +127,25 @@ async def _fetch_price_coinbase(product_id: str, asset_id: str) -> Optional[Dict
         d = resp.json()
     last = float(d.get("last", 0) or 0)
     open_p = float(d.get("open", last) or last)
+    high_p = float(d.get("high", last) or last)
+    low_p = float(d.get("low", last) or last)
     vol_base = float(d.get("volume", 0) or 0)
     if last <= 0:
         return None
-    change_pct = ((last - open_p) / open_p * 100.0) if open_p else 0.0
     return {
         "coin": asset_id,
         "price_usd": last,
-        "change_24h_pct": change_pct,
+        "change_24h_pct": ((last - open_p) / open_p * 100.0) if open_p else 0.0,
         "volume_24h_usd": vol_base * last,
+        "day_high": high_p,
+        "day_low": low_p,
         "provider": "coinbase",
     }
 
 
 async def _fetch_price_coingecko(asset_id: str) -> Optional[Dict[str, Any]]:
     url = f"{COINGECKO_BASE}/simple/price"
-    params = {
-        "ids": asset_id,
-        "vs_currencies": "usd",
-        "include_24hr_change": "true",
-        "include_24hr_vol": "true",
-    }
+    params = {"ids": asset_id, "vs_currencies": "usd", "include_24hr_change": "true", "include_24hr_vol": "true"}
     async with httpx.AsyncClient(timeout=8.0, headers=_browser_headers()) as client:
         resp = await client.get(url, params=params)
         if resp.status_code != 200:
@@ -150,17 +154,19 @@ async def _fetch_price_coingecko(asset_id: str) -> Optional[Dict[str, Any]]:
     if asset_id not in payload:
         return None
     item = payload[asset_id]
+    p = float(item.get("usd", 0) or 0)
     return {
         "coin": asset_id,
-        "price_usd": float(item.get("usd", 0) or 0),
+        "price_usd": p,
         "change_24h_pct": float(item.get("usd_24h_change", 0) or 0),
         "volume_24h_usd": float(item.get("usd_24h_vol", 0) or 0),
+        "day_high": p,
+        "day_low": p,
         "provider": "coingecko",
     }
 
 
 async def fetch_coin_metrics(asset_id: str) -> Dict[str, Any]:
-    """Unified zero-key live pricing: Yahoo Finance primary (works on US Vercel IPs!) -> Coinbase -> CoinGecko."""
     info = get_asset_info(asset_id)
     key = info["id"]
     now = time.time()
@@ -170,8 +176,6 @@ async def fetch_coin_metrics(asset_id: str) -> Dict[str, Any]:
         return {**cached["data"], "cached": True, "market": info["market"], "label": info["label"]}
 
     data: Optional[Dict[str, Any]] = None
-
-    # 1. Primary: Yahoo Finance v8 (supports Crypto, Stocks, Forex, Gold — zero geo-block!)
     try:
         res = await _fetch_yahoo_chart_raw(info["yahoo"], "1d", "5d")
         if res:
@@ -179,11 +183,11 @@ async def fetch_coin_metrics(asset_id: str) -> Dict[str, Any]:
             price = float(meta.get("regularMarketPrice") or 0)
             prev = float(meta.get("chartPreviousClose") or meta.get("previousClose") or price)
             vol = float(meta.get("regularMarketVolume") or 0)
+            day_high = float(meta.get("regularMarketDayHigh") or price)
+            day_low = float(meta.get("regularMarketDayLow") or price)
             if price > 0:
-                # For Yahoo crypto, regularMarketVolume is quote volume in USD already; for stocks multiply by price
                 vol_usd = vol if info["market"] == "crypto" else (vol * price if info["market"] == "stocks" else vol)
                 chg = ((price - prev) / prev * 100.0) if prev else 0.0
-                # Use last 2 closes when available for accurate 24h delta
                 closes = ((res.get("indicators") or {}).get("quote") or [{}])[0].get("close") or []
                 valid_closes = [float(c) for c in closes if c is not None]
                 if len(valid_closes) >= 2 and valid_closes[-2] > 0:
@@ -193,19 +197,19 @@ async def fetch_coin_metrics(asset_id: str) -> Dict[str, Any]:
                     "price_usd": price,
                     "change_24h_pct": chg,
                     "volume_24h_usd": vol_usd,
+                    "day_high": _round_price(day_high, price),
+                    "day_low": _round_price(day_low, price),
                     "provider": "yahoo",
                 }
     except Exception:
         data = None
 
-    # 2. Backup for Crypto: Coinbase Exchange (works globally including US IPs)
     if data is None and info.get("coinbase"):
         try:
             data = await _fetch_price_coinbase(info["coinbase"], key)
         except Exception:
             data = None
 
-    # 3. Last resort for Crypto: CoinGecko
     if data is None and info["market"] == "crypto":
         try:
             data = await _fetch_price_coingecko(key)
@@ -222,7 +226,7 @@ async def fetch_coin_metrics(asset_id: str) -> Dict[str, Any]:
 
 
 async def fetch_coin_chart(asset_id: str, timeframe: str = "1d") -> Dict[str, Any]:
-    """Unified multi-timeframe chart data (1m, 2m, 1h, 1d, 1w, 1y, max) via Yahoo Finance primary."""
+    """Return full OHLC candlestick series + close prices for Line/Area/Candles/Heikin-Ashi."""
     info = get_asset_info(asset_id)
     key = info["id"]
     tf = timeframe.strip().lower()
@@ -239,46 +243,72 @@ async def fetch_coin_chart(asset_id: str, timeframe: str = "1d") -> Dict[str, An
     cfg = TIMEFRAME_MAP[tf]
     data: Optional[Dict[str, Any]] = None
 
-    # 1. Primary: Yahoo Finance v8
     try:
         res = await _fetch_yahoo_chart_raw(info["yahoo"], cfg["interval"], cfg["range"])
         if res:
             timestamps = res.get("timestamp") or []
-            closes = ((res.get("indicators") or {}).get("quote") or [{}])[0].get("close") or []
-            raw_pts = [
-                (int(ts) * 1000, float(cl))
-                for ts, cl in zip(timestamps, closes)
-                if ts is not None and cl is not None and float(cl) > 0
-            ]
-            if len(raw_pts) >= 2:
-                # Keep chart snappy (~120 points max)
-                step = max(1, len(raw_pts) // 120)
-                sampled = raw_pts[::step]
-                if sampled[-1] != raw_pts[-1]:
-                    sampled.append(raw_pts[-1])
+            q = ((res.get("indicators") or {}).get("quote") or [{}])[0]
+            opens = q.get("open") or []
+            highs = q.get("high") or []
+            lows = q.get("low") or []
+            closes = q.get("close") or []
 
-                values = [p[1] for p in raw_pts]
+            raw_pts = []
+            for ts, o, h, l, c in zip(timestamps, opens, highs, lows, closes):
+                if None in (ts, c) or float(c) <= 0:
+                    continue
+                cf = float(c)
+                of = float(o) if o is not None and float(o) > 0 else cf
+                hf = float(h) if h is not None and float(h) > 0 else max(of, cf)
+                lf = float(l) if l is not None and float(l) > 0 else min(of, cf)
+                raw_pts.append((int(ts) * 1000, of, hf, lf, cf))
+
+            if len(raw_pts) >= 2:
+                # Aggregate into ~85 candles max so candlesticks stay crisp and readable
+                step = max(1, len(raw_pts) // 85)
+                sampled = []
+                for i in range(0, len(raw_pts), step):
+                    chunk = raw_pts[i : i + step]
+                    sampled.append(
+                        (
+                            chunk[-1][0],
+                            chunk[0][1],
+                            max(x[2] for x in chunk),
+                            min(x[3] for x in chunk),
+                            chunk[-1][4],
+                        )
+                    )
+
+                values = [p[4] for p in raw_pts]
+                all_highs = [p[2] for p in raw_pts]
+                all_lows = [p[3] for p in raw_pts]
                 ref = values[-1]
                 chg = ((ref - values[0]) / values[0] * 100.0) if values[0] else 0.0
-                sup = _round_price(min(values), ref)
-                res_lvl = _round_price(max(values), ref)
-                avg = _round_price(sum(values) / len(values), ref)
 
                 data = {
                     "coin": key,
                     "market": info["market"],
                     "timeframe": tf,
                     "provider": "yahoo",
-                    "points": [{"ts": ts, "price": _round_price(val, ref)} for ts, val in sampled],
-                    "support": sup,
-                    "resistance": res_lvl,
-                    "avg_price": avg,
+                    "points": [
+                        {
+                            "ts": ts,
+                            "open": _round_price(o, ref),
+                            "high": _round_price(h, ref),
+                            "low": _round_price(l, ref),
+                            "close": _round_price(c, ref),
+                            "price": _round_price(c, ref),
+                        }
+                        for ts, o, h, l, c in sampled
+                    ],
+                    "support": _round_price(min(all_lows), ref),
+                    "resistance": _round_price(max(all_highs), ref),
+                    "avg_price": _round_price(sum(values) / len(values), ref),
                     "change_pct": round(chg, 2),
                 }
     except Exception:
         data = None
 
-    # 2. Backup for Crypto: CoinGecko
     if data is None and info["market"] == "crypto":
         try:
             url = f"{COINGECKO_BASE}/coins/{key}/market_chart"
@@ -287,17 +317,32 @@ async def fetch_coin_chart(asset_id: str, timeframe: str = "1d") -> Dict[str, An
                 if resp.status_code == 200:
                     raw_prices = (resp.json() or {}).get("prices") or []
                     if len(raw_prices) >= 2:
-                        step = max(1, len(raw_prices) // 100)
+                        step = max(1, len(raw_prices) // 80)
                         sampled = raw_prices[::step]
                         values = [float(p[1]) for p in raw_prices]
                         ref = values[-1]
                         chg = ((ref - values[0]) / values[0] * 100.0) if values[0] else 0.0
+                        pts = []
+                        prev_c = float(sampled[0][1])
+                        for ts, val in sampled:
+                            cf = float(val)
+                            pts.append(
+                                {
+                                    "ts": int(ts),
+                                    "open": _round_price(prev_c, ref),
+                                    "high": _round_price(max(prev_c, cf), ref),
+                                    "low": _round_price(min(prev_c, cf), ref),
+                                    "close": _round_price(cf, ref),
+                                    "price": _round_price(cf, ref),
+                                }
+                            )
+                            prev_c = cf
                         data = {
                             "coin": key,
                             "market": info["market"],
                             "timeframe": tf,
                             "provider": "coingecko",
-                            "points": [{"ts": int(ts), "price": _round_price(float(val), ref)} for ts, val in sampled],
+                            "points": pts,
                             "support": _round_price(min(values), ref),
                             "resistance": _round_price(max(values), ref),
                             "avg_price": _round_price(sum(values) / len(values), ref),
@@ -313,3 +358,46 @@ async def fetch_coin_chart(asset_id: str, timeframe: str = "1d") -> Dict[str, An
 
     _CHART_CACHE[cache_key] = {"ts": now, "data": data}
     return {**data, "cached": False}
+
+
+async def fetch_market_news(market: str = "crypto") -> List[Dict[str, str]]:
+    """Fetch trusted live market headlines with source & original link via Yahoo Finance RSS."""
+    mkt = market.strip().lower()
+    if mkt not in MARKET_NEWS_SYMBOLS:
+        mkt = "crypto"
+
+    now = time.time()
+    cached = _NEWS_CACHE.get(mkt)
+    if cached and (now - cached["ts"]) < NEWS_TTL_SECONDS:
+        return cached["items"]
+
+    symbols = MARKET_NEWS_SYMBOLS[mkt]
+    items: List[Dict[str, str]] = []
+    try:
+        async with httpx.AsyncClient(timeout=10.0, headers=_browser_headers()) as client:
+            resp = await client.get(YAHOO_RSS, params={"s": symbols, "region": "US", "lang": "en-US"})
+            if resp.status_code == 200 and resp.text.strip():
+                root = ET.fromstring(resp.text)
+                for node in root.findall("./channel/item")[:10]:
+                    title = (node.findtext("title") or "").strip()
+                    link = (node.findtext("link") or "").strip()
+                    pub = (node.findtext("pubDate") or "").strip()
+                    source_el = node.find("source")
+                    source = (source_el.text.strip() if source_el is not None and source_el.text else "Yahoo Finance")
+                    if title and link.startswith("http"):
+                        items.append(
+                            {
+                                "title": title,
+                                "link": link,
+                                "source": source,
+                                "pub_date": pub[:16],
+                            }
+                        )
+    except Exception:
+        items = []
+
+    if items:
+        _NEWS_CACHE[mkt] = {"ts": now, "items": items}
+    elif cached:
+        return cached["items"]
+    return items

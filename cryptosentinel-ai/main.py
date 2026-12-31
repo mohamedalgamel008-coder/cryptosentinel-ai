@@ -14,6 +14,7 @@ from market_client import (
     TIMEFRAME_MAP,
     fetch_coin_chart,
     fetch_coin_metrics,
+    fetch_market_news,
     get_asset_info,
 )
 from risk_engine import analyze_coin_risk
@@ -35,8 +36,8 @@ GEMINI_MODELS: List[str] = [
 
 app = FastAPI(
     title="MarketSentinel AI",
-    description="Multi-Market AI Intelligence: Crypto, Stocks & Forex",
-    version="4.0.0",
+    description="Multi-Market AI Intelligence: Crypto, Stocks, Forex & Verified News",
+    version="5.0.0",
 )
 
 
@@ -279,12 +280,18 @@ async def serve_logo():
 
 @app.get("/health")
 async def health_check():
-    return {"status": "ok", "service": "MarketSentinel AI", "version": "4.0.0"}
+    return {"status": "ok", "service": "MarketSentinel AI", "version": "5.0.0"}
 
 
 @app.get("/markets")
 async def list_markets():
     return JSONResponse(content=MARKETS)
+
+
+@app.get("/news/{market}")
+async def market_news(market: str):
+    items = await fetch_market_news(market)
+    return JSONResponse(content={"market": market, "items": items})
 
 
 @app.get("/config")
@@ -315,6 +322,8 @@ async def analyze_asset(asset_id: str):
                 "cached": metrics["cached"],
                 "latency_ms": latency_ms,
                 "volume_24h_usd": metrics["volume_24h_usd"],
+                "day_high": metrics.get("day_high", metrics["price_usd"]),
+                "day_low": metrics.get("day_low", metrics["price_usd"]),
                 "provider": metrics.get("provider", "yahoo"),
                 "market": metrics.get("market", "crypto"),
                 "label": metrics.get("label", asset_id.upper()),
