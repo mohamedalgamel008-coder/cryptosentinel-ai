@@ -9,8 +9,8 @@ YAHOO_RSS = "https://feeds.finance.yahoo.com/rss/2.0/headline"
 COINBASE_BASE = "https://api.exchange.coinbase.com"
 COINGECKO_BASE = "https://api.coingecko.com/api/v3"
 
-PRICE_TTL_SECONDS = 12
-CHART_TTL_SECONDS = 60
+PRICE_TTL_SECONDS = 8
+CHART_TTL_SECONDS = 45
 NEWS_TTL_SECONDS = 600
 
 _PRICE_CACHE: Dict[str, Dict[str, Any]] = {}
@@ -52,11 +52,18 @@ MARKETS: Dict[str, List[Dict[str, str]]] = {
         {"id": "gbpusd", "label": "GBP / USD", "short": "GBP/USD", "yahoo": "GBPUSD=X", "coinbase": ""},
         {"id": "usdjpy", "label": "USD / JPY", "short": "USD/JPY", "yahoo": "JPY=X", "coinbase": ""},
         {"id": "usdegp", "label": "USD / EGP", "short": "USD/EGP", "yahoo": "EGP=X", "coinbase": ""},
-        {"id": "gold", "label": "Gold Spot (XAU/USD)", "short": "GOLD", "yahoo": "GC=F", "coinbase": ""},
-        {"id": "silver", "label": "Silver (XAG/USD)", "short": "SILVER", "yahoo": "SI=F", "coinbase": ""},
-        {"id": "oil", "label": "Crude Oil (WTI)", "short": "WTI", "yahoo": "CL=F", "coinbase": ""},
+        {"id": "gold", "label": "Gold (XAU / USD)", "short": "XAU/USD", "yahoo": "GC=F", "coinbase": ""},
+        {"id": "silver", "label": "Silver (XAG / USD)", "short": "XAG/USD", "yahoo": "SI=F", "coinbase": ""},
+        {"id": "oil", "label": "Crude Oil (WTI / USD)", "short": "WTI/USD", "yahoo": "CL=F", "coinbase": ""},
         {"id": "dxy", "label": "US Dollar Index (DXY)", "short": "DXY", "yahoo": "DX-Y.NYB", "coinbase": ""},
     ],
+}
+
+# Dynamic Forex/Metal pair resolver (e.g. fx_EUR_USD, fx_XAU_USD, fx_USD_EGP)
+METAL_MAP: Dict[str, str] = {
+    "XAU": "GC=F",
+    "XAG": "SI=F",
+    "WTI": "CL=F",
 }
 
 MARKET_NEWS_SYMBOLS: Dict[str, str] = {
@@ -103,7 +110,72 @@ def get_asset_info(asset_id: str) -> Dict[str, str]:
     key = asset_id.strip().lower()
     if key in ASSET_INDEX:
         return ASSET_INDEX[key]
-    return {"id": key, "label": key.upper(), "short": key.upper(), "yahoo": f"{key.upper()}-USD", "coinbase": "", "market": "crypto"}
+    # Dynamic Forex / Metals pair: fx_BASE_QUOTE (e.g. fx_eur_egp or fx_xau_usd)
+    if key.startswith("fx_"):
+        parts = key.upper().split("_")
+        if len(parts) == 3:
+            base, quote = parts[1], parts[2]
+            if base in METAL_MAP:
+                return {
+                    "id": key,
+                    "label": f"{base} / {quote}",
+                    "short": f"{base}/{quote}",
+                    "yahoo": METAL_MAP[base],
+                    "coinbase": "",
+                    "market": "forex",
+                }
+            yahoo_sym = f"{base}{quote}=X" if base != quote else "DX-Y.NYB"
+            return {
+                "id": key,
+                "label": f"{base} / {quote}",
+                "short": f"{base}/{quote}",
+                "yahoo": yahoo_sym,
+                "coinbase": "",
+                "market": "forex",
+            }
+    return {
+        "id": key,
+        "label": key.upper(),
+        "short": key.upper(),
+        "yahoo": f"{key.upper()}-USD",
+        "coinbase": "",
+        "market": "crypto",
+    }
+
+
+def compute_indicators(closes: List[float], current_price: float, support: float, resistance: float) -> Dict[str, Any]:
+    """Compute real RSI(14), SMA(20), and distance to Support / Resistance."""
+    rsi = 50.0
+    if len(closes) >= 15:
+        gains = []
+        losses = []
+        for i in range(-14, 0):
+            delta = closes[i] - closes[i - 1]
+            if delta >= 0:
+                gains.append(delta)
+                losses.append(0.0)
+            else:
+                gains.append(0.0)
+                losses.append(-delta)
+        avg_gain = sum(gains) / 14.0
+        avg_loss = sum(losses) / 14.0
+        if avg_loss == 0:
+            rsi = 100.0
+        else:
+            rs = avg_gain / avg_loss
+            rsi = 100.0 - (100.0 / (1.0 + rs))
+
+    sma20 = sum(closes[-20:]) / min(len(closes), 20) if closes else current_price
+    dist_sup_pct = ((current_price - support) / current_price * 100.0) if current_price else 0.0
+    dist_res_pct = ((resistance - current_price) / current_price * 100.0) if current_price else 0.0
+
+    return {
+        "rsi_14": round(rsi, 1),
+        "sma_20": _round_price(sma20, current_price),
+        "above_sma20": current_price >= sma20,
+        "dist_support_pct": round(max(0.0, dist_sup_pct), 2),
+        "dist_resistance_pct": round(max(0.0, dist_res_pct), 2),
+    }
 
 
 async def _fetch_yahoo_chart_raw(yahoo_symbol: str, interval: str, range_str: str) -> Optional[Dict[str, Any]]:
@@ -226,7 +298,6 @@ async def fetch_coin_metrics(asset_id: str) -> Dict[str, Any]:
 
 
 async def fetch_coin_chart(asset_id: str, timeframe: str = "1d") -> Dict[str, Any]:
-    """Return full OHLC candlestick series + close prices for Line/Area/Candles/Heikin-Ashi."""
     info = get_asset_info(asset_id)
     key = info["id"]
     tf = timeframe.strip().lower()
@@ -236,7 +307,7 @@ async def fetch_coin_chart(asset_id: str, timeframe: str = "1d") -> Dict[str, An
     cache_key = f"{key}:{tf}"
     now = time.time()
     cached = _CHART_CACHE.get(cache_key)
-    ttl = 20 if tf in ("1m", "2m") else CHART_TTL_SECONDS
+    ttl = 15 if tf in ("1m", "2m") else CHART_TTL_SECONDS
     if cached and (now - cached["ts"]) < ttl:
         return {**cached["data"], "cached": True}
 
@@ -264,7 +335,6 @@ async def fetch_coin_chart(asset_id: str, timeframe: str = "1d") -> Dict[str, An
                 raw_pts.append((int(ts) * 1000, of, hf, lf, cf))
 
             if len(raw_pts) >= 2:
-                # Aggregate into ~85 candles max so candlesticks stay crisp and readable
                 step = max(1, len(raw_pts) // 85)
                 sampled = []
                 for i in range(0, len(raw_pts), step):
@@ -284,6 +354,9 @@ async def fetch_coin_chart(asset_id: str, timeframe: str = "1d") -> Dict[str, An
                 all_lows = [p[3] for p in raw_pts]
                 ref = values[-1]
                 chg = ((ref - values[0]) / values[0] * 100.0) if values[0] else 0.0
+                sup = _round_price(min(all_lows), ref)
+                res_lvl = _round_price(max(all_highs), ref)
+                indicators = compute_indicators(values, ref, sup, res_lvl)
 
                 data = {
                     "coin": key,
@@ -301,55 +374,14 @@ async def fetch_coin_chart(asset_id: str, timeframe: str = "1d") -> Dict[str, An
                         }
                         for ts, o, h, l, c in sampled
                     ],
-                    "support": _round_price(min(all_lows), ref),
-                    "resistance": _round_price(max(all_highs), ref),
+                    "support": sup,
+                    "resistance": res_lvl,
                     "avg_price": _round_price(sum(values) / len(values), ref),
                     "change_pct": round(chg, 2),
+                    "indicators": indicators,
                 }
     except Exception:
         data = None
-
-    if data is None and info["market"] == "crypto":
-        try:
-            url = f"{COINGECKO_BASE}/coins/{key}/market_chart"
-            async with httpx.AsyncClient(timeout=10.0, headers=_browser_headers()) as client:
-                resp = await client.get(url, params={"vs_currency": "usd", "days": cfg["cg_days"]})
-                if resp.status_code == 200:
-                    raw_prices = (resp.json() or {}).get("prices") or []
-                    if len(raw_prices) >= 2:
-                        step = max(1, len(raw_prices) // 80)
-                        sampled = raw_prices[::step]
-                        values = [float(p[1]) for p in raw_prices]
-                        ref = values[-1]
-                        chg = ((ref - values[0]) / values[0] * 100.0) if values[0] else 0.0
-                        pts = []
-                        prev_c = float(sampled[0][1])
-                        for ts, val in sampled:
-                            cf = float(val)
-                            pts.append(
-                                {
-                                    "ts": int(ts),
-                                    "open": _round_price(prev_c, ref),
-                                    "high": _round_price(max(prev_c, cf), ref),
-                                    "low": _round_price(min(prev_c, cf), ref),
-                                    "close": _round_price(cf, ref),
-                                    "price": _round_price(cf, ref),
-                                }
-                            )
-                            prev_c = cf
-                        data = {
-                            "coin": key,
-                            "market": info["market"],
-                            "timeframe": tf,
-                            "provider": "coingecko",
-                            "points": pts,
-                            "support": _round_price(min(values), ref),
-                            "resistance": _round_price(max(values), ref),
-                            "avg_price": _round_price(sum(values) / len(values), ref),
-                            "change_pct": round(chg, 2),
-                        }
-        except Exception:
-            data = None
 
     if data is None:
         if cached:
@@ -361,7 +393,6 @@ async def fetch_coin_chart(asset_id: str, timeframe: str = "1d") -> Dict[str, An
 
 
 async def fetch_market_news(market: str = "crypto") -> List[Dict[str, str]]:
-    """Fetch trusted live market headlines with source & original link via Yahoo Finance RSS."""
     mkt = market.strip().lower()
     if mkt not in MARKET_NEWS_SYMBOLS:
         mkt = "crypto"
@@ -383,16 +414,9 @@ async def fetch_market_news(market: str = "crypto") -> List[Dict[str, str]]:
                     link = (node.findtext("link") or "").strip()
                     pub = (node.findtext("pubDate") or "").strip()
                     source_el = node.find("source")
-                    source = (source_el.text.strip() if source_el is not None and source_el.text else "Yahoo Finance")
+                    source = source_el.text.strip() if source_el is not None and source_el.text else "Yahoo Finance"
                     if title and link.startswith("http"):
-                        items.append(
-                            {
-                                "title": title,
-                                "link": link,
-                                "source": source,
-                                "pub_date": pub[:16],
-                            }
-                        )
+                        items.append({"title": title, "link": link, "source": source, "pub_date": pub[:16]})
     except Exception:
         items = []
 

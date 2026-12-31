@@ -36,8 +36,8 @@ GEMINI_MODELS: List[str] = [
 
 app = FastAPI(
     title="MarketSentinel AI",
-    description="Multi-Market AI Intelligence: Crypto, Stocks, Forex & Verified News",
-    version="5.0.0",
+    description="Multi-Market AI Intelligence: Crypto, Stocks, Forex & News-Linked Analysis",
+    version="6.0.0",
 )
 
 
@@ -83,11 +83,15 @@ def _build_fallback_analysis(
     support: float,
     resistance: float,
     risk_score: int,
+    indicators: Dict[str, Any],
+    news_items: List[Dict[str, str]],
     lang: str,
     tf_label: str,
     note: str = "",
 ) -> Dict[str, Any]:
     span = max(resistance - support, price * 0.025)
+    rsi = indicators.get("rsi_14", 50.0)
+    above_sma = indicators.get("above_sma20", True)
     if change_tf >= 2.0 and change_24h >= 0:
         trend = "BULLISH"
     elif change_tf <= -2.0 and change_24h < 0:
@@ -96,50 +100,51 @@ def _build_fallback_analysis(
         trend = "NEUTRAL"
 
     bearish_target = _round_price(max(support * 0.985, price - span * 0.52), price)
-    base_target = _round_price(
-        (price + resistance) / 2 if trend == "BULLISH" else (price + support) / 2,
-        price,
-    )
+    base_target = _round_price((price + resistance) / 2 if trend == "BULLISH" else (price + support) / 2, price)
     bullish_target = _round_price(resistance + span * 0.35, price)
-
     sup_str = _fmt_price(support, price, market)
     res_str = _fmt_price(resistance, price, market)
+    top_news = news_items[0]["title"] if news_items else ""
 
     if lang == "ar":
         trend_ar = {"BULLISH": "صاعد", "BEARISH": "هابط", "NEUTRAL": "عرضي / متوازن"}[trend]
         summary = (
-            f"تُظهر بيانات فريم ({tf_label}) لـ {label} اتجاهًا {trend_ar} "
-            f"مع تغيّر {change_tf:+.2f}% ومؤشر مخاطرة {risk_score}/100. "
-            f"يتحرك السعر بين دعم {sup_str} ومقاومة {res_str}."
+            f"يتحرك {label} على فريم ({tf_label}) في اتجاه {trend_ar} بتغيّر {change_tf:+.2f}% "
+            f"ومؤشر قوة نسبية RSI عند {rsi} ({'أعلى' if above_sma else 'أسفل'} متوسط 20). "
+            f"أقرب دعم {sup_str} ومقاومة {res_str}."
         )
+        if top_news:
+            summary += f" آخر خبر مؤثر بالسوق: «{top_news}»."
         if note:
             summary += f" ({note})"
         factors = [
-            f"التغيّر اليومي: {change_24h:+.2f}% | على الفريم الحالي: {change_tf:+.2f}%.",
-            f"أقرب منطقة دعم رئيسية: {sup_str}.",
-            f"أقرب منطقة مقاومة رئيسية: {res_str}.",
+            f"الزخم الحالي: {'إيجابي فوق SMA 20' if above_sma else 'ضغط بيعي تحت SMA 20'} | RSI: {rsi}.",
+            f"التغيّر اليومي: {change_24h:+.2f}% | على الفريم: {change_tf:+.2f}%.",
+            f"ارتباط الأخبار: {'تم رصد أخبار نشطة تؤثر على معنويات السوق' if top_news else 'لا توجد أخبار عاجلة حاليًا'}.",
         ]
         timeframe = f"فريم {tf_label} (تقدير فني)"
-        disclaimer = "تحليل فني تقديري لأغراض تعليمية ومعلوماتية فقط وليس نصيحة استثمارية."
+        disclaimer = "تحليل فني تقديري لأغراض تعليمية فقط وليس نصيحة مالية."
     else:
         summary = (
-            f"{tf_label} structure for {label} shows a {trend.lower()} bias "
-            f"({change_tf:+.2f}% move) with a risk score of {risk_score}/100. "
-            f"Price trades between support at {sup_str} and resistance at {res_str}."
+            f"{label} trades with a {trend.lower()} bias on {tf_label} ({change_tf:+.2f}%), "
+            f"RSI(14) at {rsi} ({'above' if above_sma else 'below'} SMA 20), "
+            f"between support {sup_str} and resistance {res_str}."
         )
+        if top_news:
+            summary += f" Latest market headline: \"{top_news}\"."
         if note:
             summary += f" ({note})"
         factors = [
-            f"Daily change: {change_24h:+.2f}% | Active timeframe: {change_tf:+.2f}%.",
-            f"Key support zone: {sup_str}.",
-            f"Key resistance zone: {res_str}.",
+            f"Momentum: {'Above SMA 20' if above_sma else 'Below SMA 20'} | RSI(14): {rsi}.",
+            f"Daily change: {change_24h:+.2f}% | Timeframe: {change_tf:+.2f}%.",
+            f"News link: {'Active headlines factored into sentiment' if top_news else 'No breaking headline right now'}.",
         ]
         timeframe = f"{tf_label} Horizon (Technical Estimate)"
         disclaimer = "Educational technical estimate only — not financial advice."
 
     return {
         "source": "technical_fallback",
-        "model": "Rule-Based S/R Engine",
+        "model": "Rule-Based S/R + News Engine",
         "trend": trend,
         "summary": summary,
         "support_target": _round_price(support, price),
@@ -149,6 +154,7 @@ def _build_fallback_analysis(
         "bullish_target": bullish_target,
         "timeframe": timeframe,
         "key_factors": factors,
+        "indicators": indicators,
         "disclaimer": disclaimer,
     }
 
@@ -165,6 +171,8 @@ async def _call_gemini_analysis(
     avg_price: float,
     risk_score: int,
     risk_level: str,
+    indicators: Dict[str, Any],
+    news_items: List[Dict[str, str]],
     lang: str,
     tf: str,
 ) -> Dict[str, Any]:
@@ -176,27 +184,35 @@ async def _call_gemini_analysis(
             else "Add GEMINI_API_KEY in Vercel to enable live Gemini AI analysis"
         )
         return _build_fallback_analysis(
-            label, market, price, change_24h, change_tf, support, resistance, risk_score, lang, tf.upper(), note
+            label, market, price, change_24h, change_tf, support, resistance, risk_score, indicators, news_items, lang, tf.upper(), note
         )
+
+    headlines_block = "\n".join(
+        f"- [{n.get('source', 'News')}] {n.get('title', '')}" for n in news_items[:5]
+    ) or "- No recent headlines available"
 
     language_name = "Arabic (clear crisp style)" if lang == "ar" else "English"
     prompt = f"""
 You are a disciplined multi-market analyst covering Crypto, Stocks, and Forex.
-Analyze ONLY the live metrics below for {label} ({market.upper()}) on the {tf.upper()} timeframe and return STRICT valid JSON with NO markdown fences.
+Connect BOTH the live price metrics AND the latest market news headlines below for {label} ({market.upper()}) on the {tf.upper()} timeframe.
+Return STRICT valid JSON with NO markdown fences.
 
 Live metrics:
 - Current price: {_fmt_price(price, price, market)}
 - Daily change (%): {change_24h:.2f}
 - Reported volume: {volume_24h:,.0f}
 - Timeframe ({tf.upper()}) change (%): {change_tf:.2f}
-- Average price ({tf.upper()}): {_fmt_price(avg_price, price, market)}
-- Support ({tf.upper()}): {_fmt_price(support, price, market)}
-- Resistance ({tf.upper()}): {_fmt_price(resistance, price, market)}
-- Volatility/Risk score (0-100): {risk_score} ({risk_level})
+- Support: {_fmt_price(support, price, market)} | Resistance: {_fmt_price(resistance, price, market)}
+- RSI(14): {indicators.get('rsi_14')} | SMA(20): {_fmt_price(indicators.get('sma_20', avg_price), price, market)}
+- Risk score (0-100): {risk_score} ({risk_level})
+
+Latest market news headlines:
+{headlines_block}
 
 Rules:
 - Write all text in {language_name}.
-- Never promise guaranteed returns. Present targets as technical scenarios only.
+- Explicitly mention how the news headlines could influence the price.
+- Never promise guaranteed returns. Frame targets strictly as technical scenarios.
 - Keep summary to 2-3 crisp sentences.
 - JSON schema:
 {{
@@ -245,6 +261,7 @@ Rules:
                     "bullish_target": _round_price(parsed.get("bullish_target", resistance * 1.03), price),
                     "timeframe": str(parsed.get("timeframe", tf.upper())),
                     "key_factors": [str(f) for f in (parsed.get("key_factors") or [])[:3]],
+                    "indicators": indicators,
                     "disclaimer": str(parsed.get("disclaimer", "")),
                 }
             except Exception:
@@ -259,6 +276,8 @@ Rules:
         support,
         resistance,
         risk_score,
+        indicators,
+        news_items,
         lang,
         tf.upper(),
         "تحليل فني احتياطي مؤقت" if lang == "ar" else "Temporary technical fallback",
@@ -280,7 +299,7 @@ async def serve_logo():
 
 @app.get("/health")
 async def health_check():
-    return {"status": "ok", "service": "MarketSentinel AI", "version": "5.0.0"}
+    return {"status": "ok", "service": "MarketSentinel AI", "version": "6.0.0"}
 
 
 @app.get("/markets")
@@ -367,6 +386,7 @@ async def asset_ai_analysis(
     try:
         metrics = await fetch_coin_metrics(key)
         chart = await fetch_coin_chart(key, timeframe=tf_key)
+        news_items = await fetch_market_news(info["market"])
         report = analyze_coin_risk(
             coin=key,
             price_usd=metrics["price_usd"],
@@ -385,6 +405,8 @@ async def asset_ai_analysis(
             avg_price=chart["avg_price"],
             risk_score=report.risk_score,
             risk_level=report.risk_level,
+            indicators=chart.get("indicators", {}),
+            news_items=news_items,
             lang=lang,
             tf=tf_key,
         )
