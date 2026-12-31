@@ -591,7 +591,7 @@
         <div class="search-box-wrap" id="searchBoxWrap">
           <div class="search-input-wrap">
             <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input id="assetSearchInput" class="search-input" type="text" autocomplete="off" placeholder="ابحث بالاسم أو الاختصار أو الترتيب (أفضل 100 عملة)..." />
+            <input id="assetSearchInput" class="search-input" type="text" autocomplete="off" placeholder="|" />
           </div>
           <div class="search-results" id="searchResults"></div>
           <select id="assetSelect" style="display:none;" aria-hidden="true"></select>
@@ -629,7 +629,7 @@
 
         <div class="live-pill">
           <span class="live-dot"></span>
-          <span id="autoRefreshLabel">تحديث لايف كل 10 ثوانٍ</span>
+          <span id="autoRefreshLabel">تحديث لايف كل 3 ثواني</span>
         </div>
       </div>
       <div id="quickChips" class="quick-chips"></div>
@@ -857,7 +857,7 @@
         menuTitle: 'الأسواق المالية',
         markets: { crypto: 'سوق الكريبتو', stocks: 'سوق الأسهم', forex: 'سوق الفوركس والمعادن' },
         subtitle: 'منصة تحليل الكريبتو والأسهم والفوركس بالذكاء الاصطناعي',
-        autoRefresh: 'تحديث لايف كل 10 ثوانٍ',
+        autoRefresh: 'تحديث لايف كل 3 ثواني',
         lblPrice: 'السعر الحالي',
         lblChange24h: 'التغيّر اليومي',
         lblVolume: 'حجم التداول',
@@ -1188,22 +1188,78 @@
     let searchTimer = null;
     let lastSearchItems = [];
 
-    function updateSearchPlaceholder() {
+    let twTimer = null;
+    let twLastIdx = -1;
+    let twActive = true;
+
+    function getRandomMarketAssetLabel() {
+      const list = (marketsCatalog && marketsCatalog[currentMarket]) || [];
+      if (!list.length) {
+        return currentMarket === 'crypto' ? 'Bitcoin (BTC)'
+          : (currentMarket === 'stocks' ? 'NVIDIA (NVDA)' : 'EUR / USD');
+      }
+      let idx = Math.floor(Math.random() * list.length);
+      if (list.length > 1 && idx === twLastIdx) idx = (idx + 1) % list.length;
+      twLastIdx = idx;
+      return list[idx].label || list[idx].short || 'Bitcoin (BTC)';
+    }
+
+    function stopSearchTypewriter() {
+      if (twTimer) { clearTimeout(twTimer); twTimer = null; }
+    }
+
+    function startSearchTypewriter() {
+      stopSearchTypewriter();
       const inp = document.getElementById('assetSearchInput');
       if (!inp) return;
-      if (currentLang === 'ar') {
-        inp.placeholder = currentMarket === 'crypto'
-          ? 'ابحث بالاسم أو الاختصار أو الترتيب (#1 - #100)...'
-          : (currentMarket === 'stocks'
-            ? 'ابحث بأي سهم أو اختصار (مثل NVDA أو Apple)...'
-            : 'ابحث بزوج فوركس أو معدن (مثل EUR/USD أو XAU)...');
-      } else {
-        inp.placeholder = currentMarket === 'crypto'
-          ? 'Search Top 100 crypto by name, ticker or #rank...'
-          : (currentMarket === 'stocks'
-            ? 'Search any stock by name or ticker (e.g. NVDA)...'
-            : 'Search forex pair or metal (e.g. EUR/USD)...');
+      if (document.activeElement === inp && inp.value.trim().length > 0) return;
+
+      const text = getRandomMarketAssetLabel();
+      let charPos = 0;
+
+      function typeStep() {
+        if (!twActive || (document.activeElement === inp && inp.value.trim().length > 0)) return;
+        charPos++;
+        inp.placeholder = text.slice(0, charPos) + '|';
+        if (charPos < text.length) {
+          twTimer = setTimeout(typeStep, 95);
+        } else {
+          // Two gentle cursor pulses after typing finishes
+          let pulse = 0;
+          function blinkTwice() {
+            if (!twActive) return;
+            pulse++;
+            if (pulse <= 4) {
+              inp.placeholder = (pulse % 2 === 1) ? text + ' ' : text + '|';
+              twTimer = setTimeout(blinkTwice, 420);
+            } else {
+              // Hold the completed name for ~1 minute before erasing & typing a new random one
+              inp.placeholder = text;
+              twTimer = setTimeout(eraseStep, 56000);
+            }
+          }
+          twTimer = setTimeout(blinkTwice, 380);
+        }
       }
+
+      function eraseStep() {
+        if (!twActive || (document.activeElement === inp && inp.value.trim().length > 0)) return;
+        if (charPos > 0) {
+          charPos--;
+          inp.placeholder = text.slice(0, charPos) + '|';
+          twTimer = setTimeout(eraseStep, 55);
+        } else {
+          inp.placeholder = '|';
+          twTimer = setTimeout(startSearchTypewriter, 360);
+        }
+      }
+
+      inp.placeholder = '|';
+      twTimer = setTimeout(typeStep, 220);
+    }
+
+    function updateSearchPlaceholder() {
+      startSearchTypewriter();
     }
 
     function renderSearchDropdown(items) {
@@ -1253,7 +1309,11 @@
       const inp = document.getElementById('assetSearchInput');
       const box = document.getElementById('searchResults');
       if (!inp || !box) return;
+      inp.addEventListener('blur', () => {
+        if (!inp.value.trim()) startSearchTypewriter();
+      });
       inp.addEventListener('focus', () => {
+        stopSearchTypewriter();
         const q = inp.value.trim();
         const curItem = (marketsCatalog[currentMarket] || []).find(x => x.id === currentAsset);
         if (curItem && q === curItem.label) performAssetSearch('');
@@ -1283,7 +1343,8 @@
 
     function populateAssetsForMarket(market) {
       const isFx = market === 'forex';
-      document.getElementById('singleSelectWrap').style.display = isFx ? 'none' : 'inline-flex';
+      document.getElementById('searchBoxWrap').style.display = 'block';
+      updateSearchPlaceholder();
       document.getElementById('forexPairWrap').style.display = isFx ? 'inline-flex' : 'none';
 
       const list = marketsCatalog[market] || [];
@@ -1312,7 +1373,8 @@
         if (!isFx) document.getElementById('assetSelect').value = currentAsset;
       const curObj = (marketsCatalog[currentMarket] || []).find(x => x.id === currentAsset);
       const srInp = document.getElementById('assetSearchInput');
-      if (srInp && curObj) srInp.value = curObj.label;
+      if (srInp) srInp.value = '';
+      startSearchTypewriter();
         updateActiveChip();
       }
     }
