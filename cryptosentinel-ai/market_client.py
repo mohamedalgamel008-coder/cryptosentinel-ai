@@ -677,3 +677,79 @@ async def search_assets(market: str, q: str) -> List[Dict[str, Any]]:
     except Exception:
         pass
     return results[:25]
+
+
+RADAR_TTL_SECONDS = 300  # 5 minutes
+_RADAR_CACHE: Dict[str, Any] = {"ts": 0.0, "data": None}
+
+async def fetch_market_radar() -> Dict[str, Any]:
+    """Fetch live Crypto Fear & Greed Index + Top 5 Gainers & Top 5 Losers (free, cached 5m)."""
+    now = time.time()
+    if _RADAR_CACHE["data"] and (now - _RADAR_CACHE["ts"]) < RADAR_TTL_SECONDS:
+        return _RADAR_CACHE["data"]
+
+    fng_value = 50
+    fng_label = "Neutral"
+    gainers: List[Dict[str, Any]] = []
+    losers: List[Dict[str, Any]] = []
+
+    async with httpx.AsyncClient(timeout=httpx.Timeout(6.0, connect=3.0), headers=_browser_headers()) as client:
+        # 1. Fear & Greed Index (alternative.me free public endpoint)
+        try:
+            r_fng = await client.get("https://api.alternative.me/fng/?limit=1")
+            if r_fng.status_code == 200:
+                rows = (r_fng.json() or {}).get("data") or []
+                if rows:
+                    fng_value = int(rows[0].get("value", 50))
+                    fng_label = str(rows[0].get("value_classification", "Neutral"))
+        except Exception:
+            pass
+
+        # 2. Top 5 Gainers & Losers from live Top 100 crypto
+        try:
+            r_cg = await client.get(
+                f"{COINGECKO_BASE}/coins/markets",
+                params={
+                    "vs_currency": "usd",
+                    "order": "market_cap_desc",
+                    "per_page": 100,
+                    "page": 1,
+                    "sparkline": "false",
+                    "price_change_percentage": "24h",
+                },
+            )
+            if r_cg.status_code == 200:
+                coins = r_cg.json() or []
+                parsed = []
+                for c in coins:
+                    chg = c.get("price_change_percentage_24h")
+                    if chg is None:
+                        continue
+                    sym = str(c.get("symbol", "")).upper()
+                    cg_id = str(c.get("id", "")).lower()
+                    name = str(c.get("name", sym))
+                    price = float(c.get("current_price") or 0)
+                    parsed.append({
+                        "id": cg_id,
+                        "short": sym,
+                        "label": f"{name} ({sym})",
+                        "price": _round_price(price, price),
+                        "change_24h": round(float(chg), 2),
+                    })
+                if parsed:
+                    by_chg = sorted(parsed, key=lambda x: x["change_24h"], reverse=True)
+                    gainers = by_chg[:5]
+                    losers = sorted(by_chg[-5:], key=lambda x: x["change_24h"])
+        except Exception:
+            pass
+
+    data = {
+        "fear_greed": {"value": fng_value, "label": fng_label},
+        "gainers": gainers,
+        "losers": losers,
+        "updated_ts": int(now * 1000),
+    }
+    if gainers or losers or fng_value != 50:
+        _RADAR_CACHE["ts"] = now
+        _RADAR_CACHE["data"] = data
+    return data

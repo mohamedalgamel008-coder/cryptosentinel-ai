@@ -1,0 +1,24 @@
+{
+  "name": "MarketSentinel AI",
+  "short_name": "MarketSentinel",
+  "description": "AI-powered multi-market dashboard for Crypto, Stocks & Forex",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ from typing import Any, Dict, List
 
 import httpx
 from fastapi import FastAPI, HTTPException, Query
+from pydantic import BaseModel
 from fastapi.responses import FileResponse, JSONResponse
 
 from market_client import (
@@ -16,6 +17,7 @@ from market_client import (
     fetch_coin_chart,
     fetch_coin_metrics,
     fetch_market_news,
+    fetch_market_radar,
     get_asset_info,
     get_live_markets,
     search_assets,
@@ -41,7 +43,7 @@ GEMINI_MODELS: List[str] = [
 app = FastAPI(
     title="MarketSentinel AI",
     description="Multi-Market AI Intelligence: Crypto, Stocks, Forex & News-Linked Analysis",
-    version="15.0.0",
+    version="16.0.0",
 )
 
 
@@ -303,7 +305,7 @@ async def serve_logo():
 
 @app.get("/health")
 async def health_check():
-    return {"status": "ok", "service": "MarketSentinel AI", "version": "15.0.0"}
+    return {"status": "ok", "service": "MarketSentinel AI", "version": "16.0.0"}
 
 
 @app.get("/markets")
@@ -464,3 +466,118 @@ async def asset_ai_analysis(
         return JSONResponse(content={**ai_result, "cached": False})
     except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.get("/manifest.json", include_in_schema=False)
+async def serve_manifest():
+    p = BASE_DIR / "manifest.json"
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="manifest.json not found")
+    return FileResponse(p, media_type="application/manifest+json")
+
+
+@app.get("/sw.js", include_in_schema=False)
+async def serve_sw():
+    p = BASE_DIR / "sw.js"
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="sw.js not found")
+    return FileResponse(p, media_type="application/javascript")
+
+
+@app.get("/radar")
+async def market_radar():
+    data = await fetch_market_radar()
+    return JSONResponse(content=data)
+
+
+class AskAiRequest(BaseModel):
+    asset_id: str
+    question: str
+    lang: str = "ar"
+    tf: str = "1d"
+
+
+@app.post("/ask-ai")
+async def ask_ai_about_chart(payload: AskAiRequest):
+    q = payload.question.strip()
+    if not q:
+        raise HTTPException(status_code=400, detail="Question is required")
+    lang = "en" if payload.lang == "en" else "ar"
+    tf_key = payload.tf.strip().lower()
+    if tf_key not in TIMEFRAME_MAP:
+        tf_key = "1d"
+    info = get_asset_info(payload.asset_id)
+    key = info["id"]
+
+    async def _safe_news():
+        try:
+            return await asyncio.wait_for(fetch_market_news(info["market"]), timeout=2.5)
+        except Exception:
+            return []
+
+    metrics, chart, news_items = await asyncio.gather(
+        fetch_coin_metrics(key),
+        fetch_coin_chart(key, timeframe=tf_key),
+        _safe_news(),
+    )
+    price = metrics["price_usd"]
+    sup = chart["support"]
+    res = chart["resistance"]
+    ind = chart.get("indicators", {})
+    rsi = ind.get("rsi_14", 50.0)
+    above_sma = ind.get("above_sma20", True)
+    top_headline = news_items[0]["title"] if news_items else "No major breaking headline"
+    price_s = _fmt_price(price, price, info["market"])
+    sup_s = _fmt_price(sup, price, info["market"])
+    res_s = _fmt_price(res, price, info["market"])
+
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if api_key:
+        prompt = f"""
+You are MarketSentinel AI, a concise, sharp, objective multi-market trading assistant.
+Answer the user's question directly in {"Arabic" if lang == "ar" else "English"} in 2-4 crisp sentences grounded strictly in the live chart context below. Never guarantee profits; frame as technical/educational insight.
+
+Asset: {info['label']} ({info['market'].upper()}) | Timeframe: {tf_key.upper()}
+Live price: {price_s} | Daily change: {metrics['change_24h_pct']:+.2f}% | Timeframe change: {chart['change_pct']:+.2f}%
+Support: {sup_s} | Resistance: {res_s} | RSI(14): {rsi} | Above SMA(20): {above_sma}
+Latest headline: {top_headline}
+
+User question: {q}
+""".strip()
+        body = {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0.35}}
+        headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
+        async with httpx.AsyncClient(timeout=httpx.Timeout(7.0, connect=3.0)) as client:
+            for model in GEMINI_MODELS:
+                try:
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+                    resp = await client.post(url, headers=headers, json=body)
+                    if resp.status_code in (429, 500, 502, 503, 504, 404):
+                        continue
+                    resp.raise_for_status()
+                    cands = (resp.json() or {}).get("candidates") or []
+                    if not cands:
+                        continue
+                    parts = cands[0].get("content", {}).get("parts") or []
+                    text = "".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
+                    if text:
+                        return JSONResponse(content={"answer": text, "source": "gemini", "model": model})
+                except Exception:
+                    continue
+
+    # Crisp grounded fallback if GEMINI_API_KEY is missing or overloaded
+    if lang == "ar":
+        bias = "إيجابي فوق متوسط 20" if above_sma else "حذر تحت متوسط 20"
+        ans = (
+            f"على شارت {info['label']} ({tf_key.upper()}) السعر الحالي {price_s}، "
+            f"والزخم {bias} مع RSI عند {rsi}. "
+            f"الدعم القريب عند {sup_s} والمقاومة عند {res_s} — القرار الأنسب فنياً هو انتظار تأكيد الارتداد عند الدعم أو اختراق المقاومة. "
+            f"(آخر خبر مرصود: {top_headline}. تقدير فني تعليمي فقط.)"
+        )
+    else:
+        bias = "constructive above SMA 20" if above_sma else "cautious below SMA 20"
+        ans = (
+            f"{info['label']} ({tf_key.upper()}) is trading at {price_s}, {bias} with RSI(14) at {rsi}. "
+            f"Nearest support sits at {sup_s} and resistance at {res_s} — technically waiting for confirmation at either boundary lowers whipsaw risk. "
+            f"(Top headline: {top_headline}. Educational estimate only.)"
+        )
+    return JSONResponse(content={"answer": ans, "source": "technical_fallback", "model": "Rule-Based"})
