@@ -34,7 +34,7 @@
       --resistance: #f59e0b;
       --target: #a78bfa;
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
-      --expand-duration: 1.6s;
+      --expand-duration: 2.0s;
     }
 
     html[data-theme="light"] {
@@ -314,11 +314,35 @@
       border-color: var(--border-strong);
       box-shadow: 0 24px 65px rgba(0, 0, 0, 0.38);
     }
+    
+    #aiPanel.drop-squeeze {
+      transform: translateY(28px) scaleX(0.28) scaleY(1.08) !important;
+      border-radius: 48% 48% 52% 52% / 22% 22% 62% 62% !important;
+      opacity: 0.28 !important;
+      filter: blur(2px) !important;
+      transition: transform 0.62s cubic-bezier(0.55, 0.06, 0.68, 0.19),
+                  border-radius 0.62s ease,
+                  opacity 0.5s ease,
+                  filter 0.5s ease !important;
+      overflow: hidden;
+    }
+    #aiPanel.drop-pour {
+      transform: translateY(0) scale(1) !important;
+      border-radius: 18px !important;
+      opacity: 1 !important;
+      filter: blur(0px) !important;
+      transition: transform 1.25s cubic-bezier(0.16, 1, 0.3, 1),
+                  border-radius 1.1s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.85s ease,
+                  filter 0.85s ease !important;
+    }
+
     .workspace.expanded #aiPanel {
       flex: 1 1 100%; width: 100%;
       animation: waterDropGlide 1.45s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
+    .tb-left-group { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .dd-wrap { position: relative; display: inline-block; }
     .dd-trigger {
       display: inline-flex; align-items: center; gap: 6px;
@@ -652,6 +676,7 @@
         </div>
 
         <div class="chart-toolbar">
+          <div class="tb-left-group">
           <div class="dd-wrap" id="tfDropdown">
             <button class="dd-trigger" type="button" onclick="toggleMenuDropdown('tfDropdown')">
               <span id="tfCurrentLabel">يوم</span>
@@ -684,6 +709,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg>
             <span id="aiForecastBtnText">توقّع AI</span>
           </button>
+          </div>
           <div class="zoom-group">
             <button class="zoom-btn" type="button" onclick="zoomChart(1.3)">+</button>
             <button class="zoom-btn" type="button" onclick="zoomChart(0.76)">−</button>
@@ -1220,19 +1246,38 @@
       if (lastChartData) renderChart(lastChartData, lastAiData, false);
     }
 
+    let expandAnimTimer = null;
     function toggleExpandChart() {
+      const ws = document.getElementById('workspace');
+      const aiP = document.getElementById('aiPanel');
+      if (expandAnimTimer) { clearTimeout(expandAnimTimer); expandAnimTimer = null; }
+
       isExpanded = !isExpanded;
-      document.getElementById('workspace').classList.toggle('expanded', isExpanded);
       document.getElementById('expandIcon').innerHTML = isExpanded
         ? '<path d="M9 4v5H4" /><path d="M15 4v5h5" /><path d="M9 20v-5H4" /><path d="M15 20v-5h5" />'
         : '<path d="M4 9V4h5" /><path d="M20 9V4h-5" /><path d="M4 15v5h5" /><path d="M20 15v5h-5" />';
 
+      // Stage 1: Squeeze AI card into a liquid water drop
+      aiP.classList.remove('drop-pour');
+      aiP.classList.add('drop-squeeze');
+
       const start = performance.now();
       function tick(now) {
         if (priceChart) priceChart.resize();
-        if (now - start < 1750) requestAnimationFrame(tick);
+        if (now - start < 2200) requestAnimationFrame(tick);
       }
       requestAnimationFrame(tick);
+
+      // Stage 2: Reflow silently while squeezed, then expand chart slowly
+      expandAnimTimer = setTimeout(() => {
+        ws.classList.toggle('expanded', isExpanded);
+        requestAnimationFrame(() => {
+          // Stage 3: Pour AI card smoothly back out beneath (or beside) the chart
+          aiP.classList.remove('drop-squeeze');
+          aiP.classList.add('drop-pour');
+          setTimeout(() => aiP.classList.remove('drop-pour'), 1300);
+        });
+      }, 420);
     }
 
     function toggleDataset(idx, btnEl) {
@@ -1300,7 +1345,7 @@
       const datasets = [
         {
           label: I18N[currentLang].legendPrice,
-          data: prices,
+          data: [...prices],
           borderColor: isCandleMode ? 'rgba(0,0,0,0)' : lineColor,
           backgroundColor: currentChartType === 'area' ? gradient : 'transparent',
           borderWidth: isCandleMode ? 0 : 2.3,
