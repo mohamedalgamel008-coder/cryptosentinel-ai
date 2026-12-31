@@ -10,8 +10,8 @@ COINBASE_BASE = "https://api.exchange.coinbase.com"
 COINGECKO_BASE = "https://api.coingecko.com/api/v3"
 
 PRICE_TTL_SECONDS = 2
-CHART_TTL_SECONDS = 45
-NEWS_TTL_SECONDS = 600
+CHART_TTL_SECONDS = 10
+NEWS_TTL_SECONDS = 300
 
 _PRICE_CACHE: Dict[str, Dict[str, Any]] = {}
 _CHART_CACHE: Dict[str, Dict[str, Any]] = {}
@@ -308,7 +308,7 @@ async def fetch_coin_chart(asset_id: str, timeframe: str = "1d") -> Dict[str, An
     cache_key = f"{key}:{tf}"
     now = time.time()
     cached = _CHART_CACHE.get(cache_key)
-    ttl = 15 if tf in ("1m", "30m") else CHART_TTL_SECONDS
+    ttl = 3 if tf in ("1m", "30m") else CHART_TTL_SECONDS
     if cached and (now - cached["ts"]) < ttl:
         return {**cached["data"], "cached": True}
 

@@ -1036,7 +1036,7 @@
       const d = new Date(tsMs);
       const loc = currentLang === 'ar' ? 'ar-EG' : 'en-US';
       if (tf === '1m' || tf === '30m') return d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
-      if (tf === '1h') return d.toLocaleString(loc, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      if (tf === '1h') return d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit', hour12: false });
       if (tf === '1d' || tf === '1w' || tf === '1mo') return d.toLocaleDateString(loc, { day: 'numeric', month: 'short' });
       if (tf === '1y') return d.toLocaleDateString(loc, { month: 'short', year: '2-digit' });
       return d.toLocaleDateString(loc, { year: 'numeric' });
@@ -1256,8 +1256,93 @@
       loadChartAndAi(true);
     }
 
+
+    function fmtAxisPrice(val, visibleSpan) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return '--';
+      const prefix = (currentMarket === 'forex' && Math.abs(n) < 10) ? '' : '$';
+      const span = Math.abs(Number(visibleSpan) || 0);
+      let decimals = 2;
+      if (Math.abs(n) < 0.0001 || (span > 0 && span < 0.00005)) decimals = 8;
+      else if (Math.abs(n) < 0.01 || (span > 0 && span < 0.002)) decimals = 6;
+      else if (Math.abs(n) < 1 || (span > 0 && span < 0.02)) decimals = 5;
+      else if (Math.abs(n) < 10 || (span > 0 && span < 0.25)) decimals = 4;
+      else if (span > 0 && span < 2) decimals = 3;
+      else if (span > 0 && span < 20) decimals = 2;
+      return prefix + n.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+
+    function autoFitVisibleYAxis(chart) {
+      if (!chart || !chart.scales || !chart.scales.x || !chart.scales.y) return;
+      const xMin = Math.max(0, Math.floor(chart.scales.x.min ?? 0));
+      const xMax = Math.min(chart.data.labels.length - 1, Math.ceil(chart.scales.x.max ?? (chart.data.labels.length - 1)));
+      let lo = Infinity;
+      let hi = -Infinity;
+
+      // Fit strictly to visible real candles + visible AI forecast curve (allow S/R/target to go off-screen on zoom!)
+      for (let i = xMin; i <= xMax; i++) {
+        const c = activeCandles[i];
+        if (c && Number.isFinite(c.low) && Number.isFinite(c.high)) {
+          if (c.low < lo) lo = c.low;
+          if (c.high > hi) hi = c.high;
+        }
+        if (showAiForecast) {
+          for (const ds of chart.data.datasets) {
+            if (ds._isAiForecast || ds.label === 'AI Upper Band' || ds.label === 'AI Lower Band') {
+              const v = ds.data[i];
+              if (Number.isFinite(v)) {
+                if (v < lo) lo = v;
+                if (v > hi) hi = v;
+              }
+            }
+          }
+        }
+      }
+      if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi <= lo) return;
+      const span = hi - lo;
+      const pad = span * 0.08;
+      chart.options.scales.y.min = lo - pad;
+      chart.options.scales.y.max = hi + pad;
+      chart.options.scales.y.ticks.callback = (v) => fmtAxisPrice(v, span);
+      chart.update('none');
+    }
+
+    let touchpadBound = false;
+    function bindTouchpadGestures() {
+      if (touchpadBound) return;
+      const canvas = document.getElementById('priceChart');
+      if (!canvas) return;
+      touchpadBound = true;
+      canvas.addEventListener('wheel', (e) => {
+        if (!priceChart || !priceChart.scales || !priceChart.scales.x) return;
+        const absX = Math.abs(e.deltaX);
+        const absY = Math.abs(e.deltaY);
+        // Horizontal two-finger swipe on laptop touchpad -> pan left / right smoothly!
+        if (absX > absY && absX > 0.5 && !e.ctrlKey) {
+          e.preventDefault();
+          const xScale = priceChart.scales.x;
+          const visibleCount = Math.max(4, xScale.max - xScale.min);
+          const shiftPx = (e.deltaX / Math.max(180, canvas.clientWidth)) * visibleCount * 1.15;
+          let nextMin = xScale.min + shiftPx;
+          let nextMax = xScale.max + shiftPx;
+          const maxIdx = priceChart.data.labels.length - 1;
+          if (nextMin < 0) { nextMax -= nextMin; nextMin = 0; }
+          if (nextMax > maxIdx) { nextMin -= (nextMax - maxIdx); nextMax = maxIdx; }
+          priceChart.options.scales.x.min = Math.max(0, nextMin);
+          priceChart.options.scales.x.max = Math.min(maxIdx, nextMax);
+          autoFitVisibleYAxis(priceChart);
+        }
+      }, { passive: false });
+    }
+
     function zoomChart(factor) { if (priceChart && typeof priceChart.zoom === 'function') priceChart.zoom(factor); }
-    function resetZoomChart() { if (priceChart && typeof priceChart.resetZoom === 'function') priceChart.resetZoom(); }
+    function resetZoomChart() {
+      if (!priceChart) return;
+      delete priceChart.options.scales.x.min;
+      delete priceChart.options.scales.x.max;
+      if (typeof priceChart.resetZoom === 'function') priceChart.resetZoom();
+      autoFitVisibleYAxis(priceChart);
+    }
 
     function renderChart(chartData, aiData, animate = true) {
       if (!chartData || !chartData.points || !chartData.points.length) return;
@@ -1439,6 +1524,16 @@
         });
       }
 
+      let savedZoom = null;
+      const sameView = priceChart && priceChart._assetKey === currentAsset && priceChart._tfKey === currentTf && priceChart._forecastKey === showAiForecast && priceChart._typeKey === currentChartType;
+      if (!animate && sameView && priceChart.scales && priceChart.scales.x) {
+        const totalMax = labels.length - 1;
+        const curMin = priceChart.scales.x.min;
+        const curMax = priceChart.scales.x.max;
+        if (Number.isFinite(curMin) && Number.isFinite(curMax) && (curMin > 0.5 || curMax < totalMax - 0.5)) {
+          savedZoom = { min: curMin, max: curMax };
+        }
+      }
       if (priceChart) priceChart.destroy();
       priceChart = new Chart(ctx, {
         type: 'line',
@@ -1463,23 +1558,41 @@
             legend: { display: false },
             tooltip: { enabled: false }, // Binance-style top OHLC readout replaces boxy tooltip!
             zoom: {
-              limits: { x: { min: 0, max: labels.length - 1, minRange: 8 } },
-              pan: { enabled: true, mode: 'x' },
-              zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: 'x' }
+              limits: { x: { min: 0, max: labels.length - 1, minRange: 5 } },
+              pan: {
+                enabled: true, mode: 'x',
+                onPanComplete: ({ chart }) => autoFitVisibleYAxis(chart),
+              },
+              zoom: {
+                wheel: { enabled: true, speed: 0.1 },
+                pinch: { enabled: true },
+                mode: 'x',
+                onZoomComplete: ({ chart }) => autoFitVisibleYAxis(chart),
+              }
             }
           },
           scales: {
             x: { ticks: { color: tickColor, maxTicksLimit: 8, font: { size: 11 } }, grid: { color: gridColor } },
             y: {
               beginAtZero: false,
-              suggestedMin: yMinFinal - Math.max((yMaxFinal - yMinFinal) * 0.08, padBase),
-              suggestedMax: yMaxFinal + Math.max((yMaxFinal - yMinFinal) * 0.08, padBase),
-              ticks: { color: tickColor, font: { size: 11 }, callback: (v) => fmtPrice(v) },
+              min: yMinFinal - Math.max((yMaxFinal - yMinFinal) * 0.08, padBase),
+              max: yMaxFinal + Math.max((yMaxFinal - yMinFinal) * 0.08, padBase),
+              ticks: { color: tickColor, font: { size: 11 }, callback: (v) => fmtAxisPrice(v, Math.max(yMaxFinal - yMinFinal, 0)) },
               grid: { color: gridColor }
             }
           }
         }
       });
+      priceChart._assetKey = currentAsset;
+      priceChart._tfKey = currentTf;
+      priceChart._forecastKey = showAiForecast;
+      priceChart._typeKey = currentChartType;
+      if (savedZoom) {
+        priceChart.options.scales.x.min = Math.max(0, savedZoom.min);
+        priceChart.options.scales.x.max = Math.min(labels.length - 1, savedZoom.max);
+        autoFitVisibleYAxis(priceChart);
+      }
+      bindTouchpadGestures();
     }
 
     async function loadNews() {
@@ -1760,6 +1873,7 @@
       loadNews();
       await runAll(true);
       setInterval(() => runAll(false), 3000);
+      setInterval(() => loadNews(), 300000);
     }
 
     init();
