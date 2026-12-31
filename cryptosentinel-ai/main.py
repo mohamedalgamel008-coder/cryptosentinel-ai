@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 import re
@@ -21,6 +22,7 @@ from risk_engine import analyze_coin_risk
 
 BASE_DIR = Path(__file__).resolve().parent
 AI_CACHE_TTL_SECONDS = 600
+FALLBACK_CACHE_TTL_SECONDS = 45
 _AI_CACHE: Dict[str, Dict[str, Any]] = {}
 
 GEMINI_MODELS: List[str] = [
@@ -37,7 +39,7 @@ GEMINI_MODELS: List[str] = [
 app = FastAPI(
     title="MarketSentinel AI",
     description="Multi-Market AI Intelligence: Crypto, Stocks, Forex & News-Linked Analysis",
-    version="6.0.0",
+    version="8.0.0",
 )
 
 
@@ -232,7 +234,7 @@ Rules:
     body = {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0.3}}
     headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
 
-    async with httpx.AsyncClient(timeout=18.0) as client:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(6.0, connect=3.0)) as client:
         for model in GEMINI_MODELS:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
             try:
@@ -299,7 +301,7 @@ async def serve_logo():
 
 @app.get("/health")
 async def health_check():
-    return {"status": "ok", "service": "MarketSentinel AI", "version": "6.0.0"}
+    return {"status": "ok", "service": "MarketSentinel AI", "version": "8.0.0"}
 
 
 @app.get("/markets")
@@ -380,13 +382,23 @@ async def asset_ai_analysis(
     now = time.time()
 
     cached = _AI_CACHE.get(cache_key)
-    if cached and (now - cached["ts"]) < AI_CACHE_TTL_SECONDS:
-        return JSONResponse(content={**cached["data"], "cached": True})
+    if cached:
+        ttl = AI_CACHE_TTL_SECONDS if cached["data"].get("source") == "gemini" else FALLBACK_CACHE_TTL_SECONDS
+        if (now - cached["ts"]) < ttl:
+            return JSONResponse(content={**cached["data"], "cached": True})
 
     try:
-        metrics = await fetch_coin_metrics(key)
-        chart = await fetch_coin_chart(key, timeframe=tf_key)
-        news_items = await fetch_market_news(info["market"])
+        async def _safe_news():
+            try:
+                return await asyncio.wait_for(fetch_market_news(info["market"]), timeout=2.5)
+            except Exception:
+                return []
+
+        metrics, chart, news_items = await asyncio.gather(
+            fetch_coin_metrics(key),
+            fetch_coin_chart(key, timeframe=tf_key),
+            _safe_news(),
+        )
         report = analyze_coin_risk(
             coin=key,
             price_usd=metrics["price_usd"],
@@ -410,8 +422,7 @@ async def asset_ai_analysis(
             lang=lang,
             tf=tf_key,
         )
-        if ai_result.get("source") == "gemini":
-            _AI_CACHE[cache_key] = {"ts": now, "data": ai_result}
+        _AI_CACHE[cache_key] = {"ts": now, "data": ai_result}
         return JSONResponse(content={**ai_result, "cached": False})
     except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc))

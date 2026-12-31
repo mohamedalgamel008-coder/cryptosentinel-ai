@@ -34,7 +34,7 @@
       --resistance: #f59e0b;
       --target: #a78bfa;
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
-      --expand-duration: 1.5s;
+      --expand-duration: 1.6s;
     }
 
     html[data-theme="light"] {
@@ -211,9 +211,10 @@
 
     /* Two-Box Forex / Metals Pair Picker */
     .forex-pair-wrap {
-      display: none; align-items: center; gap: 8px; flex-wrap: wrap;
+      display: none; flex-direction: row; align-items: center; gap: 8px;
+      flex-wrap: nowrap; white-space: nowrap; direction: ltr; flex-shrink: 0;
     }
-    .forex-pair-wrap .select-wrap { max-width: 175px; }
+    .forex-pair-wrap .select-wrap { width: 132px !important; min-width: 108px; max-width: 145px; flex: 0 0 132px !important; }
     .pair-slash { font-weight: 800; color: var(--text-2); font-size: 1.1rem; }
 
     .live-pill {
@@ -282,12 +283,55 @@
     }
     #chartPanel { flex: 1 1 58%; width: calc(59% - 8px); }
     #aiPanel { flex: 1 1 38%; width: calc(41% - 8px); display: flex; flex-direction: column; }
+    @keyframes waterDropGlide {
+      0% { opacity: 0.72; transform: translateY(-28px) scaleY(1.06) scaleX(0.96); filter: blur(1.5px); }
+      45% { opacity: 0.94; transform: translateY(10px) scaleY(0.97) scaleX(1.02); filter: blur(0px); }
+      72% { transform: translateY(-4px) scaleY(1.01) scaleX(0.995); }
+      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0px); }
+    }
+    @keyframes waterDropReturn {
+      0% { opacity: 0.85; transform: translateY(14px) scale(0.985); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .workspace { transform-origin: top center; }
+    #chartPanel {
+      transform-origin: right top;
+      will-change: flex-basis, width, transform, box-shadow;
+    }
+    html[dir="ltr"] #chartPanel { transform-origin: left top; }
+    #aiPanel {
+      transform-origin: top center;
+      will-change: transform, opacity;
+      animation: waterDropReturn 0.9s var(--ease) both;
+    }
     .workspace.expanded #chartPanel {
       flex: 1 1 100%; width: 100%;
       border-color: var(--border-strong);
-      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.3);
+      box-shadow: 0 24px 65px rgba(0, 0, 0, 0.38);
     }
-    .workspace.expanded #aiPanel { flex: 1 1 100%; width: 100%; }
+    .workspace.expanded #aiPanel {
+      flex: 1 1 100%; width: 100%;
+      animation: waterDropGlide 1.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .magic-ai-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 13px; border-radius: 10px;
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      background: linear-gradient(135deg, rgba(167, 139, 250, 0.16), rgba(56, 189, 248, 0.16));
+      color: var(--text); font-family: inherit; font-size: 0.78rem; font-weight: 800;
+      cursor: pointer; transition: all 0.28s var(--ease);
+    }
+    .magic-ai-btn:hover {
+      border-color: #a78bfa;
+      box-shadow: 0 0 18px rgba(167, 139, 250, 0.35);
+      transform: translateY(-1px);
+    }
+    .magic-ai-btn.active {
+      background: linear-gradient(135deg, #7c3aed, #0ea5e9);
+      color: #ffffff; border-color: transparent;
+      box-shadow: 0 0 22px rgba(124, 58, 237, 0.5);
+    }
+    .magic-ai-btn svg { width: 14px; height: 14px; }
 
     .panel-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
     .panel-title-wrap { display: flex; align-items: center; gap: 9px; }
@@ -580,13 +624,18 @@
         <div class="chart-toolbar">
           <div class="pill-group" id="tfGroup">
             <button class="tb-btn" type="button" data-tf="1m" onclick="setTimeframe('1m')">1د</button>
-            <button class="tb-btn" type="button" data-tf="2m" onclick="setTimeframe('2m')">2د</button>
+            <button class="tb-btn" type="button" data-tf="30m" onclick="setTimeframe('30m')">نص ساعة</button>
             <button class="tb-btn" type="button" data-tf="1h" onclick="setTimeframe('1h')">ساعة</button>
             <button class="tb-btn active" type="button" data-tf="1d" onclick="setTimeframe('1d')">يوم</button>
             <button class="tb-btn" type="button" data-tf="1w" onclick="setTimeframe('1w')">أسبوع</button>
+            <button class="tb-btn" type="button" data-tf="1mo" onclick="setTimeframe('1mo')">شهر</button>
             <button class="tb-btn" type="button" data-tf="1y" onclick="setTimeframe('1y')">سنة</button>
             <button class="tb-btn" type="button" data-tf="max" onclick="setTimeframe('max')">أقصى مدة</button>
           </div>
+          <button class="magic-ai-btn" id="aiForecastBtn" type="button" onclick="toggleAiForecast()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg>
+            <span id="aiForecastBtnText">توقّع AI</span>
+          </button>
           <div class="pill-group" id="typeGroup">
             <button class="tb-btn active" type="button" data-type="area" onclick="setChartType('area')">مساحة</button>
             <button class="tb-btn" type="button" data-type="line" onclick="setChartType('line')">خط</button>
@@ -774,7 +823,13 @@
         aiBadgeFallback: 'تحليل فني',
         updated: (t) => `آخر تحديث: ${t}`,
         resetZoom: 'إعادة ضبط',
-        tfLabels: { '1m': '1د', '2m': '2د', '1h': 'ساعة', '1d': 'يوم', '1w': 'أسبوع', '1y': 'سنة', 'max': 'أقصى مدة' },
+        tfLabels: { '1m': '1د', '30m': 'نص ساعة', '1h': 'ساعة', '1d': 'يوم', '1w': 'أسبوع', '1mo': 'شهر', '1y': 'سنة', 'max': 'أقصى مدة' },
+        tfSupport: { '1m': 'دعم الدقيقة', '30m': 'دعم النص ساعة', '1h': 'دعم الساعة', '1d': 'دعم اليوم', '1w': 'دعم الأسبوع', '1mo': 'دعم الشهر', '1y': 'دعم السنة', 'max': 'دعم أقصى مدة' },
+        tfResist: { '1m': 'مقاومة الدقيقة', '30m': 'مقاومة النص ساعة', '1h': 'مقاومة الساعة', '1d': 'مقاومة اليوم', '1w': 'مقاومة الأسبوع', '1mo': 'مقاومة الشهر', '1y': 'مقاومة السنة', 'max': 'مقاومة أقصى مدة' },
+        tfTarget: { '1m': 'الهدف المتفائل (AI) · خلال دقيقة', '30m': 'الهدف المتفائل (AI) · خلال نص ساعة', '1h': 'الهدف المتفائل (AI) · خلال ساعة', '1d': 'الهدف المتفائل (AI) · خلال يوم', '1w': 'الهدف المتفائل (AI) · خلال أسبوع', '1mo': 'الهدف المتفائل (AI) · خلال شهر', '1y': 'الهدف المتفائل (AI) · خلال سنة', 'max': 'الهدف المتفائل (AI) · أقصى مدة' },
+        forecastBtn: 'توقّع AI',
+        forecastBtnActive: 'إخفاء توقّع AI',
+        forecastLabel: 'مسار AI تقريبي',
         typeLabels: { area: 'مساحة', line: 'خط', candles: 'شموع', heikin: 'هايكين آشي' },
         disclaimer: 'إخلاء مسؤولية: جميع البيانات والتحليلات وتقديرات الأسعار في هذه المنصة لأغراض تعليمية ومعلوماتية فقط وليست نصيحة استثمارية أو مالية أو ضمانًا لأي أرباح.',
         legendPrice: 'السعر', legendSupport: 'الدعم', legendResistance: 'المقاومة', legendTarget: 'هدف متفائل (AI)'
@@ -823,7 +878,13 @@
         aiBadgeFallback: 'Technical Snapshot',
         updated: (t) => `Updated: ${t}`,
         resetZoom: 'Reset',
-        tfLabels: { '1m': '1m', '2m': '2m', '1h': '1h', '1d': '1D', '1w': '1W', '1y': '1Y', 'max': 'Max' },
+        tfLabels: { '1m': '1m', '30m': '30m', '1h': '1H', '1d': '1D', '1w': '1W', '1mo': '1M', '1y': '1Y', 'max': 'Max' },
+        tfSupport: { '1m': '1m Support', '30m': '30m Support', '1h': '1H Support', '1d': '1D Support', '1w': '1W Support', '1mo': '1M Support', '1y': '1Y Support', 'max': 'Max Support' },
+        tfResist: { '1m': '1m Resistance', '30m': '30m Resistance', '1h': '1H Resistance', '1d': '1D Resistance', '1w': '1W Resistance', '1mo': '1M Resistance', '1y': '1Y Resistance', 'max': 'Max Resistance' },
+        tfTarget: { '1m': 'AI Target · In 1 Min', '30m': 'AI Target · In 30 Min', '1h': 'AI Target · In 1 Hour', '1d': 'AI Target · In 1 Day', '1w': 'AI Target · In 1 Week', '1mo': 'AI Target · In 1 Month', '1y': 'AI Target · In 1 Year', 'max': 'AI Target · Long Term' },
+        forecastBtn: 'AI Forecast',
+        forecastBtnActive: 'Hide AI Forecast',
+        forecastLabel: 'AI Forecast',
         typeLabels: { area: 'Area', line: 'Line', candles: 'Candles', heikin: 'Heikin-Ashi' },
         disclaimer: 'Disclaimer: All market data, charts, AI commentary, and price scenarios are for educational and informational purposes only — not financial advice or guaranteed returns.',
         legendPrice: 'Price', legendSupport: 'Support', legendResistance: 'Resistance', legendTarget: 'AI Target'
@@ -1031,6 +1092,7 @@
       document.getElementById('legendTargetText').textContent = t.legendTarget;
 
       document.querySelectorAll('#tfGroup .tb-btn').forEach(b => { b.textContent = t.tfLabels[b.dataset.tf] || b.dataset.tf; });
+      updateLevelLabels();
       document.querySelectorAll('#typeGroup .tb-btn').forEach(b => { b.textContent = t.typeLabels[b.dataset.type] || b.dataset.type; });
 
       const ibBtn = document.getElementById('ibCtaBtn');
@@ -1126,7 +1188,7 @@
       const start = performance.now();
       function tick(now) {
         if (priceChart) priceChart.resize();
-        if (now - start < 1650) requestAnimationFrame(tick);
+        if (now - start < 1750) requestAnimationFrame(tick);
       }
       requestAnimationFrame(tick);
     }
@@ -1143,6 +1205,7 @@
       if (currentTf === tf) return;
       currentTf = tf;
       document.querySelectorAll('#tfGroup .tb-btn').forEach(b => b.classList.toggle('active', b.dataset.tf === tf));
+      updateLevelLabels();
       loadChartAndAi(true);
     }
 
@@ -1172,7 +1235,7 @@
       const allHighs = activeCandles.map(c => c.high);
       const yMinRaw = Math.min(...allLows);
       const yMaxRaw = Math.max(...allHighs);
-      const pad = Math.max((yMaxRaw - yMinRaw) * 0.08, yMaxRaw * 0.004);
+      const padBase = Math.max((yMaxRaw - yMinRaw) * 0.08, yMaxRaw * 0.004);
 
       const ctx = document.getElementById('priceChart').getContext('2d');
       const gradient = ctx.createLinearGradient(0, 0, 0, 420);
@@ -1203,11 +1266,89 @@
         }
       ];
 
+      let yMinFinal = yMinRaw;
+      let yMaxFinal = yMaxRaw;
       if (aiData && aiData.bullish_target) {
         datasets.push({
           label: I18N[currentLang].legendTarget,
           data: labels.map(() => aiData.bullish_target),
-          borderColor: '#a78bfa', borderWidth: 1.6, borderDash: [2, 4], pointRadius: 0, fill: false,
+          borderColor: '#a78bfa', borderWidth: 1.5, borderDash: [2, 4], pointRadius: 0, fill: false,
+        });
+      }
+
+      if (showAiForecast && prices.length > 2) {
+        const steps = 12;
+        const lastP = Number(prices[prices.length - 1]);
+        const targetBase = (aiData && Number(aiData.base_target) > 0) ? Number(aiData.base_target) : lastP * (isUp ? 1.035 : 0.97);
+        const targetBull = (aiData && Number(aiData.bullish_target) > 0) ? Number(aiData.bullish_target) : Math.max(targetBase * 1.04, lastP * 1.06);
+        const targetBear = (aiData && Number(aiData.bearish_target) > 0) ? Number(aiData.bearish_target) : Math.min(targetBase * 0.96, lastP * 0.94);
+
+        const futureLabels = [];
+        for (let i = 1; i <= steps; i++) {
+          futureLabels.push(currentLang === 'ar' ? `AI +${i}` : `AI +${i}`);
+        }
+        const padNulls = new Array(labels.length - 1).fill(null);
+        const baseCurve = [...padNulls, lastP];
+        const bullCurve = [...padNulls, lastP];
+        const bearCurve = [...padNulls, lastP];
+        const span = Math.max(Math.abs(targetBull - targetBear) * 0.08, lastP * 0.004);
+
+        for (let i = 1; i <= steps; i++) {
+          const tFrac = i / steps;
+          const ease = 1 - Math.pow(1 - tFrac, 2);
+          const wave = Math.sin(tFrac * Math.PI * 2.2) * span * (1 - tFrac * 0.35);
+          const bp = lastP + (targetBase - lastP) * ease + wave;
+          const hp = lastP + (targetBull - lastP) * ease + wave * 0.4;
+          const lp = lastP + (targetBear - lastP) * ease + wave * 0.4;
+          baseCurve.push(bp);
+          bullCurve.push(hp);
+          bearCurve.push(lp);
+          yMinFinal = Math.min(yMinFinal, lp, bp);
+          yMaxFinal = Math.max(yMaxFinal, hp, bp);
+        }
+
+        // Extend labels & pad real datasets with nulls
+        const fullLabels = [...labels, ...futureLabels];
+        labels.length = 0;
+        labels.push(...fullLabels);
+        datasets.forEach(ds => {
+          ds.data = [...ds.data, ...new Array(steps).fill(null)];
+        });
+
+        datasets.push({
+          label: 'AI Upper Band',
+          data: bullCurve,
+          borderColor: 'rgba(167, 139, 250, 0.38)',
+          borderWidth: 1,
+          borderDash: [3, 4],
+          pointRadius: 0,
+          fill: '+1',
+          backgroundColor: 'rgba(167, 139, 250, 0.10)',
+          tension: 0.38,
+        });
+        datasets.push({
+          label: 'AI Lower Band',
+          data: bearCurve,
+          borderColor: 'rgba(56, 189, 248, 0.32)',
+          borderWidth: 1,
+          borderDash: [3, 4],
+          pointRadius: 0,
+          fill: false,
+          tension: 0.38,
+        });
+        datasets.push({
+          label: I18N[currentLang].forecastLabel || 'AI Forecast',
+          data: baseCurve,
+          borderColor: '#38bdf8',
+          borderWidth: 2.6,
+          borderDash: [7, 5],
+          pointRadius: baseCurve.map((_, idx) => idx === baseCurve.length - 1 ? 5.5 : 0),
+          pointBackgroundColor: '#a78bfa',
+          pointBorderColor: '#ffffff',
+          pointBorderWidth: 1.8,
+          fill: false,
+          tension: 0.38,
+          _isAiForecast: true,
         });
       }
 
@@ -1215,7 +1356,7 @@
       priceChart = new Chart(ctx, {
         type: 'line',
         data: { labels, datasets },
-        plugins: [candlePlugin, crosshairPlugin],
+        plugins: [candlePlugin, crosshairPlugin, aiForecastTagPlugin],
         options: {
           responsive: true,
           maintainAspectRatio: false,
@@ -1244,8 +1385,8 @@
             x: { ticks: { color: tickColor, maxTicksLimit: 8, font: { size: 11 } }, grid: { color: gridColor } },
             y: {
               beginAtZero: false,
-              suggestedMin: yMinRaw - pad,
-              suggestedMax: yMaxRaw + pad,
+              suggestedMin: yMinFinal - Math.max((yMaxFinal - yMinFinal) * 0.08, padBase),
+              suggestedMax: yMaxFinal + Math.max((yMaxFinal - yMinFinal) * 0.08, padBase),
               ticks: { color: tickColor, font: { size: 11 }, callback: (v) => fmtPrice(v) },
               grid: { color: gridColor }
             }
@@ -1273,61 +1414,183 @@
       } catch (_) {}
     }
 
-    async function loadChartAndAi(includeAi = true) {
+    let showAiForecast = false;
+
+    function updateLevelLabels() {
       const t = I18N[currentLang];
-      if (includeAi) document.getElementById('aiSummary').textContent = t.aiLoading;
+      const supEl = document.getElementById('lblSupport');
+      const resEl = document.getElementById('lblResistance');
+      const bulEl = document.getElementById('lblBullLine');
+      if (supEl && t.tfSupport) supEl.textContent = t.tfSupport[currentTf] || t.lblSupport;
+      if (resEl && t.tfResist) resEl.textContent = t.tfResist[currentTf] || t.lblResistance;
+      if (bulEl && t.tfTarget) bulEl.textContent = t.tfTarget[currentTf] || t.lblBullLine;
+      const fbTxt = document.getElementById('aiForecastBtnText');
+      if (fbTxt) fbTxt.textContent = showAiForecast ? t.forecastBtnActive : t.forecastBtn;
+    }
 
-      const chartRes = await fetch(`/chart/${currentAsset}?tf=${currentTf}`);
-      if (chartRes.ok) {
-        const chartData = await chartRes.json();
-        lastChartData = chartData;
-        const ch = Number(chartData.change_pct || 0);
-        const bTf = document.getElementById('changeTfBadge');
-        bTf.textContent = `${t.tfLabels[currentTf] || currentTf}: ${ch >= 0 ? '+' : ''}${ch.toFixed(2)}%`;
-        bTf.className = `badge ${ch >= 0 ? 'bullish' : 'bearish'}`;
-        document.getElementById('valSupport').textContent = fmtPrice(chartData.support);
-        document.getElementById('valResistance').textContent = fmtPrice(chartData.resistance);
-        updateIndicatorsUI(chartData.indicators);
-        renderChart(chartData, lastAiData, includeAi);
+    function toggleAiForecast() {
+      showAiForecast = !showAiForecast;
+      const btn = document.getElementById('aiForecastBtn');
+      if (btn) btn.classList.toggle('active', showAiForecast);
+      updateLevelLabels();
+      if (lastChartData) {
+        const validAi = (activeAiAsset === currentAsset && activeAiTf === currentTf) ? lastAiData : null;
+        renderChart(lastChartData, validAi, true);
+      }
+    }
+
+    const aiForecastTagPlugin = {
+      id: 'aiForecastTag',
+      afterDatasetsDraw(chart) {
+        if (!showAiForecast) return;
+        const dsIdx = chart.data.datasets.findIndex(d => d._isAiForecast);
+        if (dsIdx === -1) return;
+        const meta = chart.getDatasetMeta(dsIdx);
+        if (!meta || !meta.data.length) return;
+        const lastPt = meta.data[meta.data.length - 1];
+        const firstRealIdx = Math.max(0, chart.data.datasets[dsIdx].data.findIndex(v => v !== null) - 1);
+        const startPt = meta.data[firstRealIdx];
+        const ctx = chart.ctx;
+        ctx.save();
+        // Vertical separator line between History & AI Forecast
+        if (startPt && Number.isFinite(startPt.x)) {
+          ctx.beginPath();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+          ctx.lineWidth = 1.2;
+          ctx.moveTo(startPt.x, chart.chartArea.top);
+          ctx.lineTo(startPt.x, chart.chartArea.bottom);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        // Glowing AI tag at endpoint
+        if (lastPt && Number.isFinite(lastPt.x) && Number.isFinite(lastPt.y)) {
+          const text = 'AI';
+          ctx.font = 'bold 11px Inter, Cairo, sans-serif';
+          const tw = ctx.measureText(text).width + 12;
+          const bx = Math.min(lastPt.x - tw / 2, chart.chartArea.right - tw - 2);
+          const by = Math.max(chart.chartArea.top + 4, lastPt.y - 24);
+          ctx.fillStyle = 'rgba(124, 58, 237, 0.92)';
+          ctx.beginPath();
+          ctx.roundRect(bx, by, tw, 18, 6);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, bx + tw / 2, by + 9);
+        }
+        ctx.restore();
+      }
+    };
+
+    let activeReqId = 0;
+    let activeAiAsset = null;
+    let activeAiTf = null;
+    let chartAbortCtrl = null;
+    let aiAbortCtrl = null;
+
+    function updateChartUI(chartData, includeAi) {
+      const t = I18N[currentLang];
+      lastChartData = chartData;
+      const ch = Number(chartData.change_pct || 0);
+      const bTf = document.getElementById('changeTfBadge');
+      bTf.textContent = `${t.tfLabels[currentTf] || currentTf}: ${ch >= 0 ? '+' : ''}${ch.toFixed(2)}%`;
+      bTf.className = `badge ${ch >= 0 ? 'bullish' : 'bearish'}`;
+      document.getElementById('valSupport').textContent = fmtPrice(chartData.support);
+      document.getElementById('valResistance').textContent = fmtPrice(chartData.resistance);
+      updateIndicatorsUI(chartData.indicators);
+      const validAi = (activeAiAsset === currentAsset && activeAiTf === currentTf) ? lastAiData : null;
+      renderChart(chartData, validAi, includeAi);
+    }
+
+    function updateAiUI(ai) {
+      const t = I18N[currentLang];
+      lastAiData = ai;
+      activeAiAsset = currentAsset;
+      activeAiTf = currentTf;
+      const trKey = ai.trend || 'NEUTRAL';
+      const tb = document.getElementById('trendBadge');
+      tb.textContent = t.trends[trKey] || trKey;
+      tb.className = `badge ${trKey.toLowerCase()}`;
+      document.getElementById('aiSourceBadge').textContent = ai.source === 'gemini' ? t.aiBadgeLive : t.aiBadgeFallback;
+      document.getElementById('aiSummary').textContent = ai.summary || '';
+      document.getElementById('valBear').textContent = fmtPrice(ai.bearish_target);
+      document.getElementById('valBase').textContent = fmtPrice(ai.base_target);
+      document.getElementById('valBull').textContent = fmtPrice(ai.bullish_target);
+      document.getElementById('valBullLine').textContent = fmtPrice(ai.bullish_target);
+      if (ai.indicators) updateIndicatorsUI(ai.indicators);
+
+      const ul = document.getElementById('factorsList');
+      ul.innerHTML = '';
+      (ai.key_factors || []).forEach(f => {
+        const li = document.createElement('li'); li.textContent = f; ul.appendChild(li);
+      });
+      document.getElementById('timeframeText').textContent = `${t.timeframePrefix}${ai.timeframe || ''}`;
+      if (lastChartData) renderChart(lastChartData, lastAiData, false);
+    }
+
+    async function loadChartAndAi(includeAi = true, reqId = activeReqId) {
+      const t = I18N[currentLang];
+      const reqAsset = currentAsset;
+      const reqTf = currentTf;
+      const reqLang = currentLang;
+
+      if (includeAi) {
+        if (aiAbortCtrl) { try { aiAbortCtrl.abort(); } catch (_) {} }
+        aiAbortCtrl = new AbortController();
+        lastAiData = null;
+        activeAiAsset = null;
+        activeAiTf = null;
+        document.getElementById('aiSummary').textContent = t.aiLoading;
+        document.getElementById('valBullLine').textContent = '—';
       }
 
-      if (!includeAi) return;
-      const aiRes = await fetch(`/ai-analysis/${currentAsset}?lang=${currentLang}&tf=${currentTf}`);
-      if (aiRes.ok) {
-        const ai = await aiRes.json();
-        lastAiData = ai;
-        const trKey = ai.trend || 'NEUTRAL';
-        const tb = document.getElementById('trendBadge');
-        tb.textContent = t.trends[trKey] || trKey;
-        tb.className = `badge ${trKey.toLowerCase()}`;
-        document.getElementById('aiSourceBadge').textContent = ai.source === 'gemini' ? t.aiBadgeLive : t.aiBadgeFallback;
-        document.getElementById('aiSummary').textContent = ai.summary || '';
-        document.getElementById('valBear').textContent = fmtPrice(ai.bearish_target);
-        document.getElementById('valBase').textContent = fmtPrice(ai.base_target);
-        document.getElementById('valBull').textContent = fmtPrice(ai.bullish_target);
-        document.getElementById('valBullLine').textContent = fmtPrice(ai.bullish_target);
-        if (ai.indicators) updateIndicatorsUI(ai.indicators);
+      if (chartAbortCtrl) { try { chartAbortCtrl.abort(); } catch (_) {} }
+      chartAbortCtrl = new AbortController();
 
-        const ul = document.getElementById('factorsList');
-        ul.innerHTML = '';
-        (ai.key_factors || []).forEach(f => {
-          const li = document.createElement('li'); li.textContent = f; ul.appendChild(li);
-        });
-        document.getElementById('timeframeText').textContent = `${t.timeframePrefix}${ai.timeframe || ''}`;
-        if (lastChartData) renderChart(lastChartData, lastAiData, false);
-      }
+      // Fire chart & AI IN PARALLEL so slow AI NEVER delays the chart!
+      const chartPromise = fetch(`/chart/${reqAsset}?tf=${reqTf}`, { signal: chartAbortCtrl.signal })
+        .then(async res => {
+          if (!res.ok) return;
+          const chartData = await res.json();
+          if (reqId !== activeReqId || reqAsset !== currentAsset || reqTf !== currentTf) return;
+          updateChartUI(chartData, includeAi);
+        })
+        .catch(() => {});
+
+      const aiPromise = includeAi
+        ? fetch(`/ai-analysis/${reqAsset}?lang=${reqLang}&tf=${reqTf}`, { signal: aiAbortCtrl.signal })
+            .then(async res => {
+              if (!res.ok) return;
+              const ai = await res.json();
+              if (reqId !== activeReqId || reqAsset !== currentAsset || reqTf !== currentTf || reqLang !== currentLang) return;
+              updateAiUI(ai);
+            })
+            .catch(() => {})
+        : Promise.resolve();
+
+      await chartPromise;
+      // Don't block caller waiting for slow AI
+      void aiPromise;
     }
 
     async function runAll(includeAi = true) {
       if (document.hidden && !includeAi) return;
+      const reqId = ++activeReqId;
+      const reqAsset = currentAsset;
       const errBox = document.getElementById('errorBox');
+
+      // Start chart & AI immediately in parallel with /analyze!
+      const chartAiPromise = loadChartAndAi(includeAi, reqId);
+
       try {
-        const res = await fetch(`/analyze/${currentAsset}`);
+        const res = await fetch(`/analyze/${reqAsset}`);
         if (!res.ok) {
           const d = await res.json().catch(() => ({}));
           throw new Error(d.detail || 'Data fetch error');
         }
         const m = await res.json();
+        if (reqId !== activeReqId || reqAsset !== currentAsset) return;
         errBox.style.display = 'none';
 
         document.getElementById('valPrice').textContent = fmtPrice(m.price_usd);
@@ -1357,12 +1620,13 @@
         document.getElementById('providerBadge').textContent = (m.provider || 'yahoo').toUpperCase();
         document.getElementById('latencyBadge').textContent = `${m.latency_ms} ms`;
         document.getElementById('updatedText').textContent = I18N[currentLang].updated(new Date().toLocaleTimeString());
-
-        await loadChartAndAi(includeAi);
       } catch (err) {
+        if (reqId !== activeReqId) return;
         errBox.textContent = err.message || 'Temporary connection issue';
         errBox.style.display = 'block';
       }
+
+      await chartAiPromise;
     }
 
     async function init() {

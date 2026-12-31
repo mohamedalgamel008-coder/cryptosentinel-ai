@@ -79,10 +79,11 @@ for _mkt, _items in MARKETS.items():
 
 TIMEFRAME_MAP: Dict[str, Dict[str, str]] = {
     "1m": {"interval": "1m", "range": "1d", "cg_days": "1"},
-    "2m": {"interval": "2m", "range": "1d", "cg_days": "1"},
+    "30m": {"interval": "30m", "range": "5d", "cg_days": "5"},
     "1h": {"interval": "60m", "range": "5d", "cg_days": "5"},
     "1d": {"interval": "1d", "range": "3mo", "cg_days": "60"},
     "1w": {"interval": "1wk", "range": "1y", "cg_days": "365"},
+    "1mo": {"interval": "1d", "range": "1mo", "cg_days": "30"},
     "1y": {"interval": "1d", "range": "1y", "cg_days": "365"},
     "max": {"interval": "1wk", "range": "5y", "cg_days": "max"},
 }
@@ -307,7 +308,7 @@ async def fetch_coin_chart(asset_id: str, timeframe: str = "1d") -> Dict[str, An
     cache_key = f"{key}:{tf}"
     now = time.time()
     cached = _CHART_CACHE.get(cache_key)
-    ttl = 15 if tf in ("1m", "2m") else CHART_TTL_SECONDS
+    ttl = 15 if tf in ("1m", "30m") else CHART_TTL_SECONDS
     if cached and (now - cached["ts"]) < ttl:
         return {**cached["data"], "cached": True}
 
