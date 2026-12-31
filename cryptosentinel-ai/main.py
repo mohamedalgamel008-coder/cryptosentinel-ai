@@ -43,7 +43,7 @@ GEMINI_MODELS: List[str] = [
 app = FastAPI(
     title="MarketSentinel AI",
     description="Multi-Market AI Intelligence: Crypto, Stocks, Forex & News-Linked Analysis",
-    version="16.0.0",
+    version="17.0.0",
 )
 
 
@@ -305,7 +305,7 @@ async def serve_logo():
 
 @app.get("/health")
 async def health_check():
-    return {"status": "ok", "service": "MarketSentinel AI", "version": "16.0.0"}
+    return {"status": "ok", "service": "MarketSentinel AI", "version": "17.0.0"}
 
 
 @app.get("/markets")
@@ -495,6 +495,112 @@ class AskAiRequest(BaseModel):
     question: str
     lang: str = "ar"
     tf: str = "1d"
+    history: List[Dict[str, str]] = []
+
+
+def _parse_local_actions(q_raw: str) -> List[Dict[str, Any]]:
+    """Fast bilingual intent parser so site commands execute INSTANTLY with or without GEMINI_API_KEY."""
+    q = q_raw.strip().lower()
+    actions: List[Dict[str, Any]] = []
+
+    # Theme switching
+    if any(w in q for w in ("ابيض", "أبيض", "light", "نهاري", "فاتح")):
+        actions.append({"type": "set_theme", "value": "light"})
+    elif any(w in q for w in ("ازرق", "أزرق", "blue", "midnight", "كلاسيك")):
+        actions.append({"type": "set_theme", "value": "midnight"})
+    elif any(w in q for w in ("اسود", "أسود", "dark", "ليلي", "مظلم", "غامق")):
+        actions.append({"type": "set_theme", "value": "dark"})
+
+    # Language switching
+    if any(w in q for w in ("انجليزي", "انجلش", "english", "بالانجليزي", "switch to en", "turn en")):
+        actions.append({"type": "set_lang", "value": "en"})
+    elif any(w in q for w in ("عربي", "العربي", "arabic", "بالعربي", "switch to ar")):
+        actions.append({"type": "set_lang", "value": "ar"})
+
+    # Expand / collapse chart
+    if any(w in q for w in ("كبر الشارت", "كبّر الشارت", "تكبير", "expand", "fullscreen", "مربع الشارت")):
+        actions.append({"type": "set_expand", "value": True})
+    elif any(w in q for w in ("صغر الشارت", "صغّر الشارت", "تصغير", "collapse", "shrink")):
+        actions.append({"type": "set_expand", "value": False})
+
+    # Chart type
+    if any(w in q for w in ("هايكين", "heikin", "هيكين")):
+        actions.append({"type": "set_chart_type", "value": "heikin"})
+    elif any(w in q for w in ("شموع", "شمعه", "شمعة", "candle")):
+        actions.append({"type": "set_chart_type", "value": "candles"})
+    elif any(w in q for w in ("مساحه", "مساحة", "area")):
+        actions.append({"type": "set_chart_type", "value": "area"})
+    elif any(w in q for w in ("خط ", "خطي", "line chart", "switch to line", "الخط")):
+        actions.append({"type": "set_chart_type", "value": "line"})
+
+    # Timeframes
+    if any(w in q for w in ("اقصى", "أقصى", "max", "الكل")):
+        actions.append({"type": "set_tf", "value": "max"})
+    elif any(w in q for w in ("سنه", "سنة", "1y", "year", "yearly", "عام")):
+        actions.append({"type": "set_tf", "value": "1y"})
+    elif any(w in q for w in ("شهر", "1mo", "month", "monthly")):
+        actions.append({"type": "set_tf", "value": "1mo"})
+    elif any(w in q for w in ("اسبوع", "أسبوع", "1w", "week", "weekly")):
+        actions.append({"type": "set_tf", "value": "1w"})
+    elif any(w in q for w in ("نص ساعه", "نص ساعة", "30m", "30 min", "half hour")):
+        actions.append({"type": "set_tf", "value": "30m"})
+    elif any(w in q for w in ("دقيقه", "دقيقة", "1m", "1 min", "minute")):
+        actions.append({"type": "set_tf", "value": "1m"})
+    elif any(w in q for w in ("ساعه", "ساعة", "1h", "hour", "hourly")):
+        actions.append({"type": "set_tf", "value": "1h"})
+    elif any(w in q for w in ("فريم يوم", "يومي", "1d", "daily", "day chart")):
+        actions.append({"type": "set_tf", "value": "1d"})
+
+    # Overlays & AI Forecast
+    turn_off = any(w in q for w in ("اطفي", "أطفي", "اخفي", "أخفي", "شل", "شيل", "وقف", "hide", "disable", "turn off", "remove"))
+    if any(w in q for w in ("ema 20", "ema20", "متوسط 20", "ايميا 20")):
+        actions.append({"type": "set_overlay", "key": "ema20", "value": not turn_off})
+    if any(w in q for w in ("ema 50", "ema50", "متوسط 50", "ايميا 50")):
+        actions.append({"type": "set_overlay", "key": "ema50", "value": not turn_off})
+    if any(w in q for w in ("boll", "bollinger", "بولنجر", "بولينجر")):
+        actions.append({"type": "set_overlay", "key": "boll", "value": not turn_off})
+    if any(w in q for w in ("توقع", "توقّع", "forecast", "مسار المستقبل", "مستقبل")):
+        actions.append({"type": "set_forecast", "value": not turn_off})
+
+    # Favorites
+    if any(w in q for w in ("مفضله", "مفضلة", "نجمه", "نجمة", "favorite", "watchlist", "save this")):
+        actions.append({"type": "toggle_favorite"})
+
+    # Market / Asset switching shortcuts
+    asset_shortcuts = [
+        (("بيتكوين", "بتكوين", "btc", "bitcoin"), "crypto", "bitcoin"),
+        (("ايثيريوم", "إيثيريوم", "eth", "ethereum", "ايث"), "crypto", "ethereum"),
+        (("سولانا", "sol", "solana"), "crypto", "solana"),
+        (("اكس ار بي", "xrp", "ripple", "ريبل"), "crypto", "ripple"),
+        (("باينانس", "bnb"), "crypto", "binancecoin"),
+        (("دوج", "doge", "dogecoin"), "crypto", "dogecoin"),
+        (("كاردانو", "ada", "cardano"), "crypto", "cardano"),
+        (("انفيديا", "إنفيديا", "nvda", "nvidia"), "stocks", "nvda"),
+        (("ابل", "آبل", "aapl", "apple"), "stocks", "aapl"),
+        (("تسلا", "tsla", "tesla"), "stocks", "tsla"),
+        (("مايكروسوفت", "msft", "microsoft"), "stocks", "msft"),
+        (("امازون", "أمازون", "amzn", "amazon"), "stocks", "amzn"),
+        (("جوجل", "googl", "google"), "stocks", "googl"),
+        (("ميتا", "meta", "facebook"), "stocks", "meta"),
+        (("ذهب", "الذهب", "gold", "xau"), "forex", "gold"),
+        (("فضه", "فضة", "silver", "xag"), "forex", "silver"),
+        (("نفط", "بترول", "oil", "wti"), "forex", "oil"),
+        (("يورو دولار", "eurusd", "eur/usd"), "forex", "eurusd"),
+        (("جنيه مصري", "egp", "usd/egp", "usdegp", "دولار مصري"), "forex", "usdegp"),
+    ]
+    for kws, mkt, aid in asset_shortcuts:
+        if any(kw in q for kw in kws):
+            actions.append({"type": "open_asset", "market": mkt, "asset_id": aid})
+            break
+    else:
+        if any(w in q for w in ("سوق الكريبتو", "الكريبتو", "crypto market")):
+            actions.append({"type": "set_market", "value": "crypto"})
+        elif any(w in q for w in ("سوق الاسهم", "سوق الأسهم", "الاسهم", "الأسهم", "stock market", "stocks")):
+            actions.append({"type": "set_market", "value": "stocks"})
+        elif any(w in q for w in ("سوق الفوركس", "الفوركس", "فوركس", "forex market", "forex")):
+            actions.append({"type": "set_market", "value": "forex"})
+
+    return actions
 
 
 @app.post("/ask-ai")
@@ -508,6 +614,8 @@ async def ask_ai_about_chart(payload: AskAiRequest):
         tf_key = "1d"
     info = get_asset_info(payload.asset_id)
     key = info["id"]
+
+    local_actions = _parse_local_actions(q)
 
     async def _safe_news():
         try:
@@ -533,20 +641,42 @@ async def ask_ai_about_chart(payload: AskAiRequest):
 
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if api_key:
+        hist_text = "\n".join(
+            f"{m.get('role','user')}: {m.get('text','')}" for m in (payload.history or [])[-6:]
+        )
         prompt = f"""
-You are MarketSentinel AI, a concise, sharp, objective multi-market trading assistant.
-Answer the user's question directly in {"Arabic" if lang == "ar" else "English"} in 2-4 crisp sentences grounded strictly in the live chart context below. Never guarantee profits; frame as technical/educational insight.
+You are MarketSentinel AI — a sharp, conversational, bilingual (Arabic & English) financial & site-control agent embedded inside a live trading dashboard.
+You can answer ANY question freely AND trigger website actions when asked!
 
-Asset: {info['label']} ({info['market'].upper()}) | Timeframe: {tf_key.upper()}
-Live price: {price_s} | Daily change: {metrics['change_24h_pct']:+.2f}% | Timeframe change: {chart['change_pct']:+.2f}%
-Support: {sup_s} | Resistance: {res_s} | RSI(14): {rsi} | Above SMA(20): {above_sma}
-Latest headline: {top_headline}
+Current live dashboard state:
+- Asset: {info['label']} ({info['market'].upper()}) | Timeframe: {tf_key.upper()}
+- Live price: {price_s} | Daily change: {metrics['change_24h_pct']:+.2f}% | Timeframe change: {chart['change_pct']:+.2f}%
+- Support: {sup_s} | Resistance: {res_s} | RSI(14): {rsi} | Above SMA(20): {above_sma}
+- Latest headline: {top_headline}
 
-User question: {q}
+Recent conversation:
+{hist_text}
+
+User message: {q}
+
+Available optional actions (return [] if user is only asking a question):
+- {{"type":"open_asset","market":"crypto"|"stocks"|"forex","asset_id":"bitcoin"|"ethereum"|"solana"|"nvda"|"aapl"|"tsla"|"gold"|"eurusd"|"usdegp"|...}}
+- {{"type":"set_market","value":"crypto"|"stocks"|"forex"}}
+- {{"type":"set_tf","value":"1m"|"30m"|"1h"|"1d"|"1w"|"1mo"|"1y"|"max"}}
+- {{"type":"set_chart_type","value":"area"|"line"|"candles"|"heikin"}}
+- {{"type":"set_overlay","key":"ema20"|"ema50"|"boll","value":true|false}}
+- {{"type":"set_forecast","value":true|false}}
+- {{"type":"set_theme","value":"dark"|"light"|"midnight"}}
+- {{"type":"set_lang","value":"ar"|"en"}}
+- {{"type":"set_expand","value":true|false}}
+- {{"type":"toggle_favorite"}}
+
+Return STRICT JSON ONLY (no markdown fences):
+{{"answer":"reply in the SAME language the user just wrote (Arabic or English)","actions":[...]}}
 """.strip()
-        body = {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0.35}}
+        body = {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0.45}}
         headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
-        async with httpx.AsyncClient(timeout=httpx.Timeout(7.0, connect=3.0)) as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(9.0, connect=3.0)) as client:
             for model in GEMINI_MODELS:
                 try:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
@@ -560,24 +690,39 @@ User question: {q}
                     parts = cands[0].get("content", {}).get("parts") or []
                     text = "".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
                     if text:
-                        return JSONResponse(content={"answer": text, "source": "gemini", "model": model})
+                        try:
+                            parsed = _extract_json_block(text)
+                            ans_txt = str(parsed.get("answer", "")).strip() or text
+                            acts = parsed.get("actions") if isinstance(parsed.get("actions"), list) else local_actions
+                        except Exception:
+                            ans_txt = text
+                            acts = local_actions
+                        return JSONResponse(content={"answer": ans_txt, "actions": acts, "source": "gemini", "model": model})
                 except Exception:
                     continue
 
-    # Crisp grounded fallback if GEMINI_API_KEY is missing or overloaded
-    if lang == "ar":
-        bias = "إيجابي فوق متوسط 20" if above_sma else "حذر تحت متوسط 20"
+    # Smart action-aware fallback when GEMINI_API_KEY is not configured yet
+    user_is_ar = any("\u0600" <= ch <= "\u06ff" for ch in q) or (lang == "ar" and not q.isascii())
+    if local_actions:
         ans = (
-            f"على شارت {info['label']} ({tf_key.upper()}) السعر الحالي {price_s}، "
-            f"والزخم {bias} مع RSI عند {rsi}. "
-            f"الدعم القريب عند {sup_s} والمقاومة عند {res_s} — القرار الأنسب فنياً هو انتظار تأكيد الارتداد عند الدعم أو اختراق المقاومة. "
-            f"(آخر خبر مرصود: {top_headline}. تقدير فني تعليمي فقط.)"
+            "تمام، نفّذت طلبك على الموقع فوراً! ⚡ (لو عايز دردشة مفتوحة أذكى في أي موضوع، ضيف مفتاح GEMINI_API_KEY.)"
+            if user_is_ar
+            else "Done — I executed that right on your dashboard! ⚡ (Add GEMINI_API_KEY for full open-ended AI chat.)"
+        )
+        return JSONResponse(content={"answer": ans, "actions": local_actions, "source": "action_engine", "model": "Intent Agent"})
+
+    if user_is_ar:
+        ans = (
+            f"على شارت {info['label']} ({tf_key.upper()}) السعر الحالي {price_s} ({metrics['change_24h_pct']:+.2f}%)، "
+            f"والـ RSI عند {rsi}، الدعم {sup_s} والمقاومة {res_s}. "
+            f"تقدر تقولي أوامر مباشرة زي: «افتح الذهب»، «شغّل الشموع»، «فعّل EMA 20»، «حوّل أبيض»، «ارسم توقع AI»! "
+            f"(وللإجابة الذكية المفتوحة على أي سؤال، شغّل GEMINI_API_KEY.)"
         )
     else:
-        bias = "constructive above SMA 20" if above_sma else "cautious below SMA 20"
         ans = (
-            f"{info['label']} ({tf_key.upper()}) is trading at {price_s}, {bias} with RSI(14) at {rsi}. "
-            f"Nearest support sits at {sup_s} and resistance at {res_s} — technically waiting for confirmation at either boundary lowers whipsaw risk. "
-            f"(Top headline: {top_headline}. Educational estimate only.)"
+            f"{info['label']} ({tf_key.upper()}) is at {price_s} ({metrics['change_24h_pct']:+.2f}%), "
+            f"RSI(14) at {rsi}, support {sup_s}, resistance {res_s}. "
+            f"Try live commands like: 'Open Gold', 'Switch to candles', 'Enable EMA 20', 'Light theme', 'Show AI forecast'! "
+            f"(Add GEMINI_API_KEY for full open-ended AI conversations.)"
         )
-    return JSONResponse(content={"answer": ans, "source": "technical_fallback", "model": "Rule-Based"})
+    return JSONResponse(content={"answer": ans, "actions": [], "source": "technical_fallback", "model": "Rule-Based"})
