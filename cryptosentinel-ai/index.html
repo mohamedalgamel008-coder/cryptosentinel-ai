@@ -34,7 +34,7 @@
       --resistance: #f59e0b;
       --target: #a78bfa;
       --ease: cubic-bezier(0.22, 1, 0.36, 1);
-      --expand-duration: 2.0s;
+      --expand-duration: 0.72s;
     }
 
     html[data-theme="light"] {
@@ -283,65 +283,29 @@
     }
     #chartPanel { flex: 1 1 58%; width: calc(59% - 8px); }
     #aiPanel { flex: 1 1 38%; width: calc(41% - 8px); display: flex; flex-direction: column; }
-    @keyframes waterDropGlide {
-      0% { opacity: 0.72; transform: translateY(-28px) scaleY(1.06) scaleX(0.96); filter: blur(1.5px); }
-      45% { opacity: 0.94; transform: translateY(10px) scaleY(0.97) scaleX(1.02); filter: blur(0px); }
-      72% { transform: translateY(-4px) scaleY(1.01) scaleX(0.995); }
-      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0px); }
+    @keyframes panelSettle {
+      0% { opacity: 0.6; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
     }
-    @keyframes waterDropReturn {
-      0% { opacity: 0.85; transform: translateY(14px) scale(0.985); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    .workspace { transform-origin: top center; }
     #chartPanel {
-      transform-origin: right top;
-      will-change: flex-basis, width, transform, box-shadow;
       transition:
         flex-basis var(--expand-duration) var(--ease),
         width var(--expand-duration) var(--ease),
-        border-color var(--expand-duration) var(--ease),
-        box-shadow var(--expand-duration) var(--ease);
+        border-color 0.35s ease,
+        box-shadow 0.45s var(--ease);
     }
-    html[dir="ltr"] #chartPanel { transform-origin: left top; }
     #aiPanel {
-      transform-origin: top center;
-      will-change: transform, opacity;
-      animation: waterDropReturn 0.9s var(--ease) both;
+      transition: opacity 0.4s ease, transform 0.55s var(--ease);
     }
     .workspace.expanded #chartPanel {
       flex: 1 1 100%; width: 100%;
       border-color: var(--border-strong);
-      box-shadow: 0 24px 65px rgba(0, 0, 0, 0.38);
+      box-shadow: 0 22px 58px rgba(0, 0, 0, 0.36);
     }
-    
-    #aiPanel.drop-squeeze {
-      transform: translateY(28px) scaleX(0.28) scaleY(1.08) !important;
-      border-radius: 48% 48% 52% 52% / 22% 22% 62% 62% !important;
-      opacity: 0.28 !important;
-      filter: blur(2px) !important;
-      transition: transform 0.62s cubic-bezier(0.55, 0.06, 0.68, 0.19),
-                  border-radius 0.62s ease,
-                  opacity 0.5s ease,
-                  filter 0.5s ease !important;
-      overflow: hidden;
-    }
-    #aiPanel.drop-pour {
-      transform: translateY(0) scale(1) !important;
-      border-radius: 18px !important;
-      opacity: 1 !important;
-      filter: blur(0px) !important;
-      transition: transform 1.25s cubic-bezier(0.16, 1, 0.3, 1),
-                  border-radius 1.1s cubic-bezier(0.22, 1, 0.36, 1),
-                  opacity 0.85s ease,
-                  filter 0.85s ease !important;
-    }
-
     .workspace.expanded #aiPanel {
       flex: 1 1 100%; width: 100%;
-      animation: waterDropGlide 1.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: panelSettle 0.55s var(--ease) both;
     }
-
     .tb-left-group { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .dd-wrap { position: relative; display: inline-block; }
     .dd-trigger {
@@ -900,14 +864,14 @@
         forecastLabel: 'مسار AI تقريبي',
         typeLabels: { area: 'مساحة', line: 'خط', candles: 'شموع', heikin: 'هايكين آشي' },
         disclaimer: 'إخلاء مسؤولية: جميع البيانات والتحليلات وتقديرات الأسعار في هذه المنصة لأغراض تعليمية ومعلوماتية فقط وليست نصيحة استثمارية أو مالية أو ضمانًا لأي أرباح.',
-        legendPrice: 'السعر', legendSupport: 'الدعم', legendResistance: 'المقاومة', legendTarget: 'هدف متفائل (AI)'
+        legendPrice: 'السعر', legendSupport: 'الدعم', legendResistance: 'المقاومة', legendTarget: 'هدف AI', forecastNote: 'الخطوط: السماوي/الأحمر = المسار المتوقع · العُلوي/السفلي = نطاق التذبذب المتوقع'
       },
       en: {
         dir: 'ltr',
         menuTitle: 'Global Markets',
         markets: { crypto: 'Crypto Market', stocks: 'Stock Market', forex: 'Forex & Metals' },
         subtitle: 'AI Intelligence for Crypto, Stocks & Forex',
-        autoRefresh: 'Live updates every 10s',
+        autoRefresh: 'Live updates every 3s',
         lblPrice: 'Live Price',
         lblChange24h: 'Daily Change',
         lblVolume: 'Volume',
@@ -1071,10 +1035,11 @@
     function formatLabel(tsMs, tf) {
       const d = new Date(tsMs);
       const loc = currentLang === 'ar' ? 'ar-EG' : 'en-US';
-      if (tf === '1m' || tf === '2m') return d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
-      if (tf === '1h') return d.toLocaleString(loc, { month: 'short', day: 'numeric', hour: '2-digit' });
-      if (tf === '1w' || tf === '1y' || tf === 'max') return d.toLocaleDateString(loc, { year: '2-digit', month: 'short' });
-      return d.toLocaleDateString(loc, { month: 'short', day: 'numeric' });
+      if (tf === '1m' || tf === '30m') return d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
+      if (tf === '1h') return d.toLocaleString(loc, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      if (tf === '1d' || tf === '1w' || tf === '1mo') return d.toLocaleDateString(loc, { day: 'numeric', month: 'short' });
+      if (tf === '1y') return d.toLocaleDateString(loc, { month: 'short', year: '2-digit' });
+      return d.toLocaleDateString(loc, { year: 'numeric' });
     }
 
     function updateOhlcBar(candle) {
@@ -1246,38 +1211,20 @@
       if (lastChartData) renderChart(lastChartData, lastAiData, false);
     }
 
-    let expandAnimTimer = null;
     function toggleExpandChart() {
       const ws = document.getElementById('workspace');
-      const aiP = document.getElementById('aiPanel');
-      if (expandAnimTimer) { clearTimeout(expandAnimTimer); expandAnimTimer = null; }
-
       isExpanded = !isExpanded;
+      ws.classList.toggle('expanded', isExpanded);
       document.getElementById('expandIcon').innerHTML = isExpanded
         ? '<path d="M9 4v5H4" /><path d="M15 4v5h5" /><path d="M9 20v-5H4" /><path d="M15 20v-5h5" />'
         : '<path d="M4 9V4h5" /><path d="M20 9V4h-5" /><path d="M4 15v5h5" /><path d="M20 15v5h-5" />';
 
-      // Stage 1: Squeeze AI card into a liquid water drop
-      aiP.classList.remove('drop-pour');
-      aiP.classList.add('drop-squeeze');
-
       const start = performance.now();
       function tick(now) {
         if (priceChart) priceChart.resize();
-        if (now - start < 2200) requestAnimationFrame(tick);
+        if (now - start < 820) requestAnimationFrame(tick);
       }
       requestAnimationFrame(tick);
-
-      // Stage 2: Reflow silently while squeezed, then expand chart slowly
-      expandAnimTimer = setTimeout(() => {
-        ws.classList.toggle('expanded', isExpanded);
-        requestAnimationFrame(() => {
-          // Stage 3: Pour AI card smoothly back out beneath (or beside) the chart
-          aiP.classList.remove('drop-squeeze');
-          aiP.classList.add('drop-pour');
-          setTimeout(() => aiP.classList.remove('drop-pour'), 1300);
-        });
-      }, 420);
     }
 
     function toggleDataset(idx, btnEl) {
@@ -1391,7 +1338,7 @@
 
         const steps = currentTf === '1y' ? 24 : 20;
         const lastP = Number(prices[prices.length - 1]);
-        const lastTs = activeCandles[activeCandles.length - 1]?.ts || Math.floor(Date.now() / 1000);
+        const lastTs = activeCandles[activeCandles.length - 1]?.ts || Date.now();
         const trendMode = (aiData && aiData.trend) ? aiData.trend : (isUp ? 'BULLISH' : 'BEARISH');
         const isBearForecast = trendMode === 'BEARISH';
 
@@ -1405,21 +1352,21 @@
           ? Number(aiData.bearish_target)
           : Math.min(targetBase * 0.95, lastP * 0.92);
 
-        // Real future timestamp step per timeframe (1y shows all 12 months ahead!)
-        const stepSecMap = {
-          '1m': 60,
-          '30m': 90,
-          '1h': 180,
-          '1d': 4320,
-          '1w': 30240,
-          '1mo': 129600,
-          '1y': Math.round((365 * 86400) / steps),
-          'max': Math.round((5 * 365 * 86400) / steps),
+        // Real future timestamp step in MILLISECONDS matching TradingView / Binance
+        const totalMsMap = {
+          '1m': 20 * 60 * 1000,            // +20 min
+          '30m': 10 * 60 * 60 * 1000,      // +10 hours
+          '1h': 24 * 60 * 60 * 1000,       // +1 day
+          '1d': 20 * 86400 * 1000,         // +20 days (daily ticks)
+          '1w': 14 * 86400 * 1000,         // +2 weeks (daily ticks)
+          '1mo': 30 * 86400 * 1000,        // +30 days (daily ticks)
+          '1y': 365 * 86400 * 1000,        // +12 months
+          'max': 5 * 365 * 86400 * 1000,   // +5 years
         };
-        const stepSec = stepSecMap[currentTf] || 86400;
+        const stepMs = (totalMsMap[currentTf] || 20 * 86400 * 1000) / steps;
         const futureLabels = [];
         for (let i = 1; i <= steps; i++) {
-          const fTs = lastTs + stepSec * i;
+          const fTs = lastTs + stepMs * i;
           futureLabels.push(formatLabel(fTs, currentTf));
         }
 
@@ -1812,7 +1759,7 @@
       document.getElementById('fxQuote').addEventListener('change', applyForexPair);
       loadNews();
       await runAll(true);
-      setInterval(() => runAll(false), 10000);
+      setInterval(() => runAll(false), 3000);
     }
 
     init();

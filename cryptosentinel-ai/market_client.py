@@ -9,7 +9,7 @@ YAHOO_RSS = "https://feeds.finance.yahoo.com/rss/2.0/headline"
 COINBASE_BASE = "https://api.exchange.coinbase.com"
 COINGECKO_BASE = "https://api.coingecko.com/api/v3"
 
-PRICE_TTL_SECONDS = 8
+PRICE_TTL_SECONDS = 2
 CHART_TTL_SECONDS = 45
 NEWS_TTL_SECONDS = 600
 
