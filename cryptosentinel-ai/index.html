@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CryptoSentinel AI — Crypto Risk, Chart & Gemini Analysis</title>
+  <title>MarketSentinel AI — Crypto, Stocks & Forex</title>
   <link rel="icon" type="image/png" href="/logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,16 +13,20 @@
   <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
   <style>
     :root {
-      --bg: #070b14;
-      --card: rgba(15, 23, 42, 0.80);
-      --border: rgba(148, 163, 184, 0.16);
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #6366f1;
-      --green: #10b981;
-      --amber: #f59e0b;
-      --red: #ef4444;
+      --bg: #050506;
+      --surface: #0d0e11;
+      --surface-2: #14161b;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.2);
+      --text: #ffffff;
+      --text-2: #a1a1aa;
+      --muted: #71717a;
+      --price-up: #22c55e;
+      --price-down: #ef4444;
+      --support: #22c55e;
+      --resistance: #f59e0b;
+      --target: #a78bfa;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -30,67 +34,214 @@
     body {
       font-family: 'Cairo', 'Inter', system-ui, sans-serif;
       background:
-        radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.15), transparent 36%),
-        radial-gradient(circle at 88% 8%, rgba(99, 102, 241, 0.18), transparent 38%),
+        radial-gradient(circle at 50% -10%, rgba(255, 255, 255, 0.06), transparent 45%),
         var(--bg);
       color: var(--text);
       min-height: 100vh;
-      line-height: 1.6;
+      line-height: 1.55;
+      overflow-x: hidden;
     }
 
     html[lang="en"] body {
       font-family: 'Inter', 'Cairo', system-ui, sans-serif;
     }
 
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
+    /* Slide-out Hamburger Menu */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s var(--ease);
+      z-index: 90;
     }
 
-    @keyframes pulseDot {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.35); opacity: 0.55; }
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: 285px;
+      background: #0b0c0f;
+      border-inline-end: 1px solid var(--border);
+      padding: 22px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 100;
+      transition: transform 0.42s var(--ease);
+    }
+
+    html[dir="rtl"] .drawer {
+      right: 0;
+      transform: translateX(100%);
+    }
+
+    html[dir="ltr"] .drawer {
+      left: 0;
+      transform: translateX(-100%);
+    }
+
+    .drawer.open {
+      transform: translateX(0) !important;
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      font-size: 1.15rem;
+      cursor: pointer;
+    }
+
+    .market-nav-btn {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 13px 15px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: all 0.25s var(--ease);
+    }
+
+    .market-nav-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+
+    .market-nav-btn.active {
+      background: #ffffff;
+      color: #050506;
+      border-color: #ffffff;
+    }
+
+    .market-nav-btn span.sub {
+      font-size: 0.72rem;
+      opacity: 0.65;
+      font-weight: 600;
     }
 
     .container {
-      max-width: 1180px;
+      max-width: 1220px;
       margin: 0 auto;
-      padding: 20px 16px 40px;
+      padding: 18px 16px 48px;
     }
 
+    /* Minimal Monochrome Header */
     header {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 12px;
+      padding-bottom: 16px;
       margin-bottom: 18px;
-      padding-bottom: 14px;
       border-bottom: 1px solid var(--border);
-      animation: fadeUp 0.45s ease;
     }
 
-    .brand {
+    .header-start {
       display: flex;
       align-items: center;
       gap: 12px;
     }
 
-    .brand img {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      object-fit: cover;
-      border: 1px solid rgba(56, 189, 248, 0.38);
-      box-shadow: 0 0 20px rgba(56, 189, 248, 0.24);
+    .menu-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: #fff;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4.5px;
+      cursor: pointer;
+      transition: all 0.22s var(--ease);
     }
 
-    .brand h1 { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.02em; }
-    .brand p { font-size: 0.84rem; color: var(--muted); }
+    .menu-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+
+    .menu-btn span {
+      width: 18px;
+      height: 2px;
+      background: #fff;
+      border-radius: 2px;
+      display: block;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand img {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      filter: grayscale(100%) contrast(1.15);
+    }
+
+    .brand h1 {
+      font-size: 1.18rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 0.78rem;
+      color: var(--text-2);
+    }
+
+    .header-end {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .market-pill {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: #fff;
+    }
 
     .lang-toggle {
       display: inline-flex;
-      background: rgba(15, 23, 42, 0.92);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 999px;
       padding: 3px;
@@ -99,99 +250,102 @@
     .lang-btn {
       border: none;
       background: transparent;
-      color: var(--muted);
+      color: var(--text-2);
       font-family: inherit;
       font-weight: 700;
-      font-size: 0.82rem;
-      padding: 6px 14px;
+      font-size: 0.78rem;
+      padding: 5px 12px;
       border-radius: 999px;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: all 0.22s var(--ease);
     }
 
     .lang-btn.active {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: #fff;
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+      background: #fff;
+      color: #050506;
     }
 
-    .controls-card {
-      background: var(--card);
+    /* Asset Selector Bar (No Analyze Button Needed!) */
+    .selector-bar {
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 16px;
-      margin-bottom: 16px;
-      backdrop-filter: blur(12px);
-      animation: fadeUp 0.5s ease;
+      padding: 14px;
+      margin-bottom: 14px;
     }
 
-    .controls-row {
+    .selector-row {
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
       align-items: center;
     }
 
-    select, .btn-primary {
-      font-family: inherit;
-      font-size: 0.95rem;
-      border-radius: 12px;
-      padding: 11px 14px;
-    }
-
     select {
       flex: 1;
-      min-width: 210px;
-      background: #0b1222;
-      color: var(--text);
-      border: 1px solid var(--border);
-      outline: none;
-    }
-
-    .btn-primary {
-      border: none;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      min-width: 220px;
+      background: #07080a;
       color: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    select:focus { border-color: rgba(255, 255, 255, 0.45); }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.76rem;
       font-weight: 700;
-      cursor: pointer;
-      padding: 11px 22px;
-      transition: opacity 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+      padding: 9px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #07080a;
+      color: #e4e4e7;
     }
 
-    .btn-primary:hover {
-      opacity: 0.94;
-      transform: translateY(-1px);
-      box-shadow: 0 8px 22px rgba(56, 189, 248, 0.28);
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
     }
 
-    .btn-primary:disabled { opacity: 0.55; cursor: wait; transform: none; }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--price-up);
+      animation: pulse 1.8s infinite ease-in-out;
+    }
 
-    .quick-coins {
+    .quick-chips {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 12px;
+      gap: 7px;
+      margin-top: 11px;
     }
 
     .chip {
       border: 1px solid var(--border);
-      background: rgba(30, 41, 59, 0.55);
-      color: #e2e8f0;
+      background: transparent;
+      color: var(--text-2);
       font-family: inherit;
-      font-size: 0.8rem;
-      font-weight: 600;
+      font-size: 0.78rem;
+      font-weight: 700;
       padding: 5px 12px;
       border-radius: 999px;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: all 0.2s var(--ease);
     }
 
-    .chip:hover, .chip.active {
-      border-color: var(--accent);
-      background: rgba(56, 189, 248, 0.18);
-      color: #fff;
-      transform: translateY(-1px);
-    }
+    .chip:hover { color: #fff; border-color: var(--border-strong); }
+    .chip.active { background: #fff; color: #050506; border-color: #fff; }
 
     .meta-strip {
       display: flex;
@@ -199,62 +353,63 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      font-size: 0.8rem;
+      font-size: 0.76rem;
       color: var(--muted);
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .badge {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 0.74rem;
+      gap: 5px;
+      font-size: 0.72rem;
       font-weight: 700;
-      padding: 4px 10px;
+      padding: 3px 9px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.85);
+      background: var(--surface);
+      color: var(--text-2);
     }
 
-    .badge.live { color: var(--green); border-color: rgba(16, 185, 129, 0.35); }
-    .badge.live::before {
-      content: "";
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--green);
-      animation: pulseDot 1.6s infinite ease-in-out;
-    }
-    .badge.cache { color: var(--accent); border-color: rgba(56, 189, 248, 0.35); }
-    .badge.bullish { color: var(--green); border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.12); }
-    .badge.bearish { color: var(--red); border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.12); }
-    .badge.neutral { color: var(--amber); border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.12); }
-    .badge.gemini { color: #c4b5fd; border-color: rgba(139, 92, 246, 0.4); background: rgba(139, 92, 246, 0.12); }
+    .badge.bullish { color: var(--price-up); border-color: rgba(34, 197, 94, 0.35); }
+    .badge.bearish { color: var(--price-down); border-color: rgba(239, 68, 68, 0.35); }
+    .badge.neutral { color: var(--resistance); border-color: rgba(245, 158, 11, 0.35); }
 
+    .error-box {
+      display: none;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+    }
+
+    /* KPI Row */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
-      margin-bottom: 18px;
-      animation: fadeUp 0.55s ease;
+      margin-bottom: 16px;
     }
 
     .kpi-card {
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 16px;
-      transition: transform 0.2s ease, border-color 0.2s ease;
+      transition: border-color 0.25s ease, transform 0.25s var(--ease);
     }
 
     .kpi-card:hover {
+      border-color: var(--border-strong);
       transform: translateY(-2px);
-      border-color: rgba(56, 189, 248, 0.38);
     }
 
-    .kpi-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+    .kpi-label { font-size: 0.78rem; color: var(--text-2); margin-bottom: 6px; }
     .kpi-value {
-      font-size: 1.45rem;
+      font-size: 1.5rem;
       font-weight: 800;
       letter-spacing: -0.02em;
       direction: ltr;
@@ -262,9 +417,9 @@
     }
 
     .risk-bar-wrap {
-      margin-top: 8px;
-      height: 7px;
-      background: rgba(148, 163, 184, 0.18);
+      margin-top: 9px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
       border-radius: 999px;
       overflow: hidden;
     }
@@ -273,47 +428,52 @@
       height: 100%;
       width: 0%;
       border-radius: 999px;
-      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
+      transition: width 0.6s var(--ease), background 0.3s ease;
     }
 
-    .main-grid {
-      display: grid;
-      grid-template-columns: 1.38fr 1fr;
+    /* FLEX Layout — guarantees ZERO squishing when expanding/collapsing! */
+    .workspace {
+      display: flex;
+      flex-wrap: wrap;
       gap: 16px;
+      align-items: flex-start;
       margin-bottom: 18px;
-      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    /* When chart is expanded: chart takes full top width and Gemini panel drops right below */
-    .main-grid.chart-expanded {
-      grid-template-columns: 1fr;
-    }
-
-    .main-grid.chart-expanded #chartPanel {
-      order: 1;
-    }
-
-    .main-grid.chart-expanded #aiPanel {
-      order: 2;
     }
 
     .panel {
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 18px;
       padding: 18px;
-      backdrop-filter: blur(12px);
-      transition: transform 0.3s ease, border-color 0.25s ease, box-shadow 0.3s ease;
-      animation: fadeUp 0.6s ease;
+      min-width: 0;
+      transition:
+        flex-basis 0.6s var(--ease),
+        width 0.6s var(--ease),
+        border-color 0.35s ease,
+        box-shadow 0.45s var(--ease);
     }
 
-    .panel:hover {
-      border-color: rgba(148, 163, 184, 0.28);
+    #chartPanel {
+      flex: 1 1 58%;
+      width: calc(59% - 8px);
     }
 
-    #chartPanel.expanded {
-      border-color: rgba(56, 189, 248, 0.45);
-      box-shadow: 0 0 36px rgba(56, 189, 248, 0.12);
+    #aiPanel {
+      flex: 1 1 38%;
+      width: calc(41% - 8px);
+    }
+
+    /* Expanded State: Smoothly fills 100% width; AI panel smoothly sits below at 100% */
+    .workspace.expanded #chartPanel {
+      flex: 1 1 100%;
+      width: 100%;
+      border-color: rgba(255, 255, 255, 0.32);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+    }
+
+    .workspace.expanded #aiPanel {
+      flex: 1 1 100%;
+      width: 100%;
     }
 
     .panel-header {
@@ -321,44 +481,42 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       margin-bottom: 12px;
     }
 
-    .chart-title-wrap {
+    .panel-title-wrap {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
     }
 
-    .panel-title { font-size: 1.05rem; font-weight: 700; }
+    .panel-title { font-size: 1.02rem; font-weight: 800; }
 
-    /* L-corner expand square button (top-left of chart card header) */
+    /* Crisp L-Corner Expand/Collapse Button */
     .expand-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: rgba(11, 18, 34, 0.9);
-      color: var(--accent);
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: #07080a;
+      color: #fff;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: all 0.22s ease;
-      flex-shrink: 0;
+      transition: transform 0.3s var(--ease), background 0.25s ease, border-color 0.25s ease;
     }
 
     .expand-btn:hover {
-      border-color: var(--accent);
-      background: rgba(56, 189, 248, 0.14);
+      background: #fff;
+      color: #050506;
       transform: scale(1.06);
-      box-shadow: 0 0 14px rgba(56, 189, 248, 0.28);
     }
 
     .expand-btn svg {
-      width: 18px;
-      height: 18px;
+      width: 17px;
+      height: 17px;
       stroke: currentColor;
       stroke-width: 2.2;
       stroke-linecap: round;
@@ -366,7 +524,6 @@
       fill: none;
     }
 
-    /* Timeframe & zoom toolbar */
     .chart-toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -379,8 +536,8 @@
     .tf-group {
       display: inline-flex;
       flex-wrap: wrap;
-      gap: 4px;
-      background: rgba(11, 18, 34, 0.85);
+      gap: 3px;
+      background: #07080a;
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 3px;
@@ -389,21 +546,18 @@
     .tf-btn {
       border: none;
       background: transparent;
-      color: var(--muted);
+      color: var(--text-2);
       font-family: inherit;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 700;
       padding: 5px 10px;
       border-radius: 7px;
       cursor: pointer;
-      transition: all 0.18s ease;
+      transition: all 0.2s var(--ease);
     }
 
-    .tf-btn:hover { color: #fff; background: rgba(148, 163, 184, 0.12); }
-    .tf-btn.active {
-      color: #070b14;
-      background: linear-gradient(135deg, #38bdf8, #34d399);
-    }
+    .tf-btn:hover { color: #fff; }
+    .tf-btn.active { background: #fff; color: #050506; }
 
     .zoom-group {
       display: inline-flex;
@@ -413,32 +567,75 @@
 
     .zoom-btn {
       border: 1px solid var(--border);
-      background: rgba(11, 18, 34, 0.9);
-      color: #e2e8f0;
+      background: #07080a;
+      color: #fff;
       font-family: inherit;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 700;
       padding: 4px 10px;
       border-radius: 8px;
       cursor: pointer;
-      transition: all 0.18s ease;
+      transition: all 0.2s ease;
     }
 
-    .zoom-btn:hover {
-      border-color: var(--accent);
-      color: var(--accent);
+    .zoom-btn:hover { border-color: #fff; }
+
+    /* Modern Line Legend (Replaces ugly boxes!) */
+    .custom-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 10px;
+      font-size: 0.78rem;
+      color: #e4e4e7;
     }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: transparent;
+      border: none;
+      color: #e4e4e7;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s ease;
+    }
+
+    .legend-item.muted { opacity: 0.35; }
+
+    .legend-line {
+      display: inline-block;
+      width: 22px;
+      height: 0;
+      border-top: 2.5px solid #fff;
+      border-radius: 2px;
+    }
+
+    .legend-line.price { border-top-color: var(--price-color, #22c55e); border-top-style: solid; }
+    .legend-line.support { border-top-color: var(--support); border-top-style: dashed; }
+    .legend-line.resistance { border-top-color: var(--resistance); border-top-style: dashed; }
+    .legend-line.target { border-top-color: var(--target); border-top-style: dotted; border-top-width: 3px; }
 
     .chart-box {
       position: relative;
-      height: 315px;
+      height: 330px;
       width: 100%;
-      transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: height 0.6s var(--ease);
       cursor: crosshair;
     }
 
-    .main-grid.chart-expanded .chart-box {
-      height: 465px;
+    .workspace.expanded .chart-box {
+      height: 490px;
+    }
+
+    .zoom-hint {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 8px;
     }
 
     .levels-row {
@@ -449,24 +646,25 @@
     }
 
     .level-pill {
-      background: rgba(11, 18, 34, 0.78);
+      background: #07080a;
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 8px 10px;
-      font-size: 0.78rem;
+      padding: 9px 11px;
+      font-size: 0.76rem;
     }
 
     .level-pill strong {
       display: block;
-      font-size: 0.95rem;
+      font-size: 0.96rem;
       direction: ltr;
       text-align: start;
       margin-top: 2px;
+      color: #fff;
     }
 
     .ai-summary {
-      font-size: 0.95rem;
-      color: #e2e8f0;
+      font-size: 0.94rem;
+      color: #e4e4e7;
       margin-bottom: 14px;
       line-height: 1.75;
     }
@@ -480,24 +678,22 @@
 
     .scenario-box {
       border-radius: 12px;
-      padding: 10px;
+      padding: 11px 8px;
       border: 1px solid var(--border);
-      background: rgba(11, 18, 34, 0.78);
+      background: #07080a;
       text-align: center;
-      transition: transform 0.2s ease;
     }
 
-    .scenario-box:hover { transform: translateY(-2px); }
-    .scenario-box .s-label { font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+    .scenario-box .s-label { font-size: 0.74rem; color: var(--text-2); margin-bottom: 4px; }
     .scenario-box .s-price { font-size: 1.02rem; font-weight: 800; direction: ltr; }
-    .scenario-box.bear .s-price { color: var(--red); }
-    .scenario-box.base .s-price { color: var(--amber); }
-    .scenario-box.bull .s-price { color: var(--green); }
+    .scenario-box.bear .s-price { color: var(--price-down); }
+    .scenario-box.base .s-price { color: var(--resistance); }
+    .scenario-box.bull .s-price { color: var(--price-up); }
 
     .factors-title {
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 700;
-      color: var(--muted);
+      color: var(--text-2);
       margin-bottom: 6px;
     }
 
@@ -507,46 +703,46 @@
       flex-direction: column;
       gap: 6px;
       font-size: 0.86rem;
-      color: #cbd5e1;
+      color: #d4d4d8;
       margin-bottom: 12px;
     }
 
-    .factors-list li::before { content: "• "; color: var(--accent); font-weight: 800; }
-    .timeframe-note { font-size: 0.78rem; color: var(--muted); }
+    .factors-list li::before { content: "— "; color: #fff; font-weight: 800; }
+    .timeframe-note { font-size: 0.76rem; color: var(--muted); }
 
+    /* Monochrome High-Contrast IB CTA */
     .ib-banner {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(99, 102, 241, 0.18));
-      border: 1px solid rgba(56, 189, 248, 0.38);
-      border-radius: 16px;
-      padding: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 22px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      margin-bottom: 18px;
+      margin-bottom: 20px;
     }
 
     .ib-banner h2 { font-size: 1.15rem; font-weight: 800; margin-bottom: 4px; }
-    .ib-banner p { font-size: 0.9rem; color: #cbd5e1; max-width: 620px; }
+    .ib-banner p { font-size: 0.9rem; color: var(--text-2); max-width: 620px; }
     .ib-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
     .btn-cta {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
       text-decoration: none;
       font-weight: 800;
-      font-size: 0.92rem;
-      padding: 12px 20px;
+      font-size: 0.9rem;
+      padding: 12px 22px;
       border-radius: 12px;
-      color: #070b14;
-      background: linear-gradient(135deg, #38bdf8, #34d399);
-      transition: transform 0.15s ease, opacity 0.2s ease;
+      color: #050506;
+      background: #ffffff;
+      transition: transform 0.2s var(--ease), opacity 0.2s ease;
     }
 
-    .btn-cta:hover { transform: translateY(-1px); opacity: 0.94; }
+    .btn-cta:hover { transform: translateY(-1px); opacity: 0.9; }
 
     .btn-secondary {
       display: inline-flex;
@@ -557,125 +753,113 @@
       font-size: 0.88rem;
       padding: 12px 18px;
       border-radius: 12px;
-      color: var(--text);
-      border: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.72);
-    }
-
-    .error-box {
-      display: none;
-      background: rgba(239, 68, 68, 0.12);
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      color: #fecaca;
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin-bottom: 14px;
-      font-size: 0.9rem;
-    }
-
-    .zoom-hint {
-      font-size: 0.73rem;
-      color: var(--muted);
-      margin-top: 6px;
+      color: #fff;
+      border: 1px solid var(--border-strong);
+      background: transparent;
     }
 
     footer {
       border-top: 1px solid var(--border);
       padding-top: 16px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--muted);
       text-align: center;
       line-height: 1.7;
     }
 
-    @media (max-width: 920px) {
+    @media (max-width: 960px) {
       .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .main-grid { grid-template-columns: 1fr; }
+      #chartPanel, #aiPanel { flex: 1 1 100%; width: 100%; }
     }
 
     @media (max-width: 520px) {
       .scenarios-grid, .levels-row { grid-template-columns: 1fr; }
       .kpi-value { font-size: 1.25rem; }
       .chart-box { height: 260px; }
-      .main-grid.chart-expanded .chart-box { height: 340px; }
+      .workspace.expanded .chart-box { height: 350px; }
     }
   </style>
 </head>
 <body>
+  <!-- Slide-out Market Drawer (☰ Three Lines Menu) -->
+  <div id="drawerBackdrop" class="drawer-backdrop" onclick="closeDrawer()"></div>
+  <aside id="drawer" class="drawer" aria-label="Markets Menu">
+    <div class="drawer-head">
+      <strong id="menuTitle">الأسواق المالية</strong>
+      <button class="drawer-close" type="button" onclick="closeDrawer()">×</button>
+    </div>
+    <button class="market-nav-btn active" type="button" data-market="crypto" onclick="switchMarket('crypto')">
+      <span id="navCrypto">سوق الكريبتو</span>
+      <span class="sub">CRYPTO</span>
+    </button>
+    <button class="market-nav-btn" type="button" data-market="stocks" onclick="switchMarket('stocks')">
+      <span id="navStocks">سوق الأسهم</span>
+      <span class="sub">STOCKS</span>
+    </button>
+    <button class="market-nav-btn" type="button" data-market="forex" onclick="switchMarket('forex')">
+      <span id="navForex">سوق الفوركس والمعادن</span>
+      <span class="sub">FOREX</span>
+    </button>
+  </aside>
+
   <div class="container">
     <header>
-      <div class="brand">
-        <img src="/logo.png" alt="CryptoSentinel AI Logo" onerror="this.style.display='none'" />
-        <div>
-          <h1>CryptoSentinel AI</h1>
-          <p id="subtitle">منصة تحليل الكريبتو والمخاطر بالذكاء الاصطناعي</p>
+      <div class="header-start">
+        <button class="menu-btn" type="button" onclick="openDrawer()" aria-label="Open markets menu">
+          <span></span><span></span><span></span>
+        </button>
+        <div class="brand">
+          <img src="/logo.png" alt="Logo" onerror="this.style.display='none'" />
+          <div>
+            <h1>MarketSentinel AI</h1>
+            <p id="subtitle">منصة تحليل الكريبتو والأسهم والفوركس بالذكاء الاصطناعي</p>
+          </div>
         </div>
       </div>
 
-      <div class="lang-toggle" role="group" aria-label="Language switch">
-        <button id="btnAr" class="lang-btn active" type="button" onclick="setLanguage('ar')">عربي</button>
-        <button id="btnEn" class="lang-btn" type="button" onclick="setLanguage('en')">EN</button>
+      <div class="header-end">
+        <span id="activeMarketPill" class="market-pill">سوق الكريبتو</span>
+        <div class="lang-toggle">
+          <button id="btnAr" class="lang-btn active" type="button" onclick="setLanguage('ar')">عربي</button>
+          <button id="btnEn" class="lang-btn" type="button" onclick="setLanguage('en')">EN</button>
+        </div>
       </div>
     </header>
 
-    <section class="controls-card">
-      <div class="controls-row">
-        <select id="coinSelect" aria-label="Select cryptocurrency">
-          <option value="bitcoin">Bitcoin (BTC)</option>
-          <option value="ethereum">Ethereum (ETH)</option>
-          <option value="solana">Solana (SOL)</option>
-          <option value="binancecoin">BNB (BNB)</option>
-          <option value="ripple">XRP (XRP)</option>
-          <option value="cardano">Cardano (ADA)</option>
-          <option value="dogecoin">Dogecoin (DOGE)</option>
-          <option value="the-open-network">Toncoin (TON)</option>
-          <option value="tron">TRON (TRX)</option>
-          <option value="chainlink">Chainlink (LINK)</option>
-          <option value="avalanche-2">Avalanche (AVAX)</option>
-          <option value="polkadot">Polkadot (DOT)</option>
-          <option value="litecoin">Litecoin (LTC)</option>
-          <option value="sui">Sui (SUI)</option>
-          <option value="near">NEAR Protocol (NEAR)</option>
-          <option value="aptos">Aptos (APT)</option>
-          <option value="arbitrum">Arbitrum (ARB)</option>
-          <option value="optimism">Optimism (OP)</option>
-          <option value="uniswap">Uniswap (UNI)</option>
-          <option value="pepe">Pepe (PEPE)</option>
-        </select>
-        <button id="analyzeBtn" class="btn-primary" type="button" onclick="runFullAnalysis()">تحليل العملة</button>
+    <!-- Selector (Auto-loads immediately on change!) -->
+    <section class="selector-bar">
+      <div class="selector-row">
+        <select id="assetSelect" aria-label="Select asset"></select>
+        <div class="live-pill">
+          <span class="live-dot"></span>
+          <span id="autoRefreshLabel">تحديث تلقائي كل 15 ثانية</span>
+        </div>
       </div>
-
-      <div class="quick-coins">
-        <button class="chip active" type="button" data-coin="bitcoin" onclick="pickCoin('bitcoin')">BTC</button>
-        <button class="chip" type="button" data-coin="ethereum" onclick="pickCoin('ethereum')">ETH</button>
-        <button class="chip" type="button" data-coin="solana" onclick="pickCoin('solana')">SOL</button>
-        <button class="chip" type="button" data-coin="ripple" onclick="pickCoin('ripple')">XRP</button>
-        <button class="chip" type="button" data-coin="binancecoin" onclick="pickCoin('binancecoin')">BNB</button>
-      </div>
+      <div id="quickChips" class="quick-chips"></div>
     </section>
 
     <div id="errorBox" class="error-box"></div>
 
     <div class="meta-strip">
       <div>
-        <span id="dataSourceBadge" class="badge live">LIVE</span>
-        <span id="providerBadge" class="badge">Binance</span>
-        <span id="latencyBadge" class="badge">Latency: -- ms</span>
+        <span id="dataSourceBadge" class="badge">LIVE</span>
+        <span id="providerBadge" class="badge">YAHOO</span>
+        <span id="latencyBadge" class="badge">-- ms</span>
       </div>
-      <div id="updatedText">جاهز للتحليل</div>
+      <div id="updatedText">--</div>
     </div>
 
     <section class="kpi-grid">
       <div class="kpi-card">
-        <div class="kpi-label" id="lblPrice">السعر الحالي (USD)</div>
+        <div class="kpi-label" id="lblPrice">السعر الحالي</div>
         <div class="kpi-value" id="valPrice">--</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label" id="lblChange24h">التغيّر خلال 24 ساعة</div>
+        <div class="kpi-label" id="lblChange24h">التغيّر اليومي</div>
         <div class="kpi-value" id="valChange24h">--</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label" id="lblVolume">حجم التداول (24 ساعة)</div>
+        <div class="kpi-label" id="lblVolume">حجم التداول</div>
         <div class="kpi-value" id="valVolume">--</div>
       </div>
       <div class="kpi-card">
@@ -685,17 +869,15 @@
       </div>
     </section>
 
-    <section id="mainGrid" class="main-grid">
-      <!-- Chart Panel -->
+    <!-- Main Workspace (Flexbox — zero overlap, silky expand/collapse!) -->
+    <section id="workspace" class="workspace">
       <div id="chartPanel" class="panel">
         <div class="panel-header">
-          <div class="chart-title-wrap">
-            <div class="panel-title" id="chartTitle">شارت السعر + مستويات التحليل</div>
+          <div class="panel-title-wrap">
+            <div class="panel-title" id="chartTitle">الشارت التفاعلي + مستويات التحليل</div>
             <span id="changeTfBadge" class="badge">--%</span>
           </div>
-
-          <!-- L-corner Expand Button -->
-          <button id="expandBtn" class="expand-btn" type="button" onclick="toggleExpandChart()" title="تكبير / تصغير الشارت" aria-label="Expand or collapse chart">
+          <button id="expandBtn" class="expand-btn" type="button" onclick="toggleExpandChart()" title="تكبير / تصغير الشارت">
             <svg id="expandIcon" viewBox="0 0 24 24">
               <path d="M4 9V4h5" />
               <path d="M20 9V4h-5" />
@@ -706,7 +888,7 @@
         </div>
 
         <div class="chart-toolbar">
-          <div class="tf-group" id="tfGroup">
+          <div class="tf-group">
             <button class="tf-btn" type="button" data-tf="1m" onclick="setTimeframe('1m')">1د</button>
             <button class="tf-btn" type="button" data-tf="2m" onclick="setTimeframe('2m')">2د</button>
             <button class="tf-btn" type="button" data-tf="1h" onclick="setTimeframe('1h')">ساعة</button>
@@ -716,40 +898,59 @@
             <button class="tf-btn" type="button" data-tf="max" onclick="setTimeframe('max')">ماكس</button>
           </div>
           <div class="zoom-group">
-            <button class="zoom-btn" type="button" onclick="zoomChart(1.35)" title="Zoom In">+</button>
-            <button class="zoom-btn" type="button" onclick="zoomChart(0.75)" title="Zoom Out">−</button>
+            <button class="zoom-btn" type="button" onclick="zoomChart(1.35)">+</button>
+            <button class="zoom-btn" type="button" onclick="zoomChart(0.75)">−</button>
             <button class="zoom-btn" type="button" onclick="resetZoomChart()" id="resetZoomBtn">Reset</button>
           </div>
+        </div>
+
+        <!-- Modern Matching Line Legend -->
+        <div class="custom-legend" id="customLegend">
+          <button class="legend-item" type="button" onclick="toggleDataset(0, this)">
+            <span id="priceLegendLine" class="legend-line price"></span>
+            <span id="legendPriceText">السعر</span>
+          </button>
+          <button class="legend-item" type="button" onclick="toggleDataset(1, this)">
+            <span class="legend-line support"></span>
+            <span id="legendSupportText">الدعم</span>
+          </button>
+          <button class="legend-item" type="button" onclick="toggleDataset(2, this)">
+            <span class="legend-line resistance"></span>
+            <span id="legendResistanceText">المقاومة</span>
+          </button>
+          <button class="legend-item" type="button" onclick="toggleDataset(3, this)">
+            <span class="legend-line target"></span>
+            <span id="legendTargetText">هدف متفائل (AI)</span>
+          </button>
         </div>
 
         <div class="chart-box">
           <canvas id="priceChart"></canvas>
         </div>
-        <div class="zoom-hint" id="zoomHint">استخدم عجلة الماوس للـ Zoom In / Out واسحب الشارت يمين أو شمال للتحرك.</div>
+        <div class="zoom-hint" id="zoomHint">استخدم عجلة الماوس للزوم واسحب الشارت يمين أو شمال للتحرك.</div>
 
         <div class="levels-row">
           <div class="level-pill">
-            <span id="lblSupport" style="color: var(--green);">دعم الفريم</span>
+            <span id="lblSupport" style="color: var(--support);">دعم الفريم</span>
             <strong id="valSupport">--</strong>
           </div>
           <div class="level-pill">
-            <span id="lblResistance" style="color: var(--amber);">مقاومة الفريم</span>
+            <span id="lblResistance" style="color: var(--resistance);">مقاومة الفريم</span>
             <strong id="valResistance">--</strong>
           </div>
           <div class="level-pill">
-            <span id="lblBullLine" style="color: var(--accent);">الهدف المتفائل (AI)</span>
+            <span id="lblBullLine" style="color: var(--target);">الهدف المتفائل (AI)</span>
             <strong id="valBullLine">--</strong>
           </div>
         </div>
       </div>
 
-      <!-- Gemini AI Panel -->
       <div id="aiPanel" class="panel">
         <div class="panel-header">
           <div class="panel-title" id="aiTitle">تحليل Gemini بالذكاء الاصطناعي</div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <span id="trendBadge" class="badge neutral">--</span>
-            <span id="aiSourceBadge" class="badge gemini">AI</span>
+            <span id="aiSourceBadge" class="badge">AI</span>
           </div>
         </div>
 
@@ -778,8 +979,8 @@
 
     <section class="ib-banner">
       <div>
-        <h2 id="ibHeading">ابدأ التداول بوعي وخطة واضحة</h2>
-        <p id="ibBody">استخدم التحليل والشارت قبل أي قرار، ولو جاهز تفتح حساب تداول من خلال شريكنا المعتمد تقدر تبدأ مباشرة من هنا.</p>
+        <h2 id="ibHeading">تداول بوضوح وبيانات حقيقية</h2>
+        <p id="ibBody">تابع الكريبتو والأسهم والفوركس مع مستويات الدعم والمقاومة وسيناريوهات الذكاء الاصطناعي في مكان واحد.</p>
       </div>
       <div class="ib-actions">
         <a id="ibCtaBtn" class="btn-cta" href="#trade" target="_blank" rel="noopener noreferrer">افتح حساب تداول</a>
@@ -788,7 +989,7 @@
     </section>
 
     <footer id="footerDisclaimer">
-      إخلاء مسؤولية: جميع البيانات والتحليلات وتقديرات الأسعار في هذه المنصة لأغراض تعليمية ومعلوماتية فقط وليست نصيحة استثمارية أو مالية أو ضمانًا لأي أرباح. تداول العملات الرقمية ينطوي على مخاطر عالية.
+      إخلاء مسؤولية: جميع البيانات والتحليلات وتقديرات الأسعار في هذه المنصة لأغراض تعليمية ومعلوماتية فقط وليست نصيحة استثمارية أو مالية أو ضمانًا لأي أرباح.
     </footer>
   </div>
 
@@ -796,14 +997,15 @@
     const I18N = {
       ar: {
         dir: 'rtl',
-        subtitle: 'منصة تحليل الكريبتو والمخاطر بالذكاء الاصطناعي',
-        analyzeBtn: 'تحليل العملة',
-        analyzing: 'جاري التحليل...',
-        lblPrice: 'السعر الحالي (USD)',
-        lblChange24h: 'التغيّر خلال 24 ساعة',
-        lblVolume: 'حجم التداول (24 ساعة)',
+        menuTitle: 'الأسواق المالية',
+        markets: { crypto: 'سوق الكريبتو', stocks: 'سوق الأسهم', forex: 'سوق الفوركس والمعادن' },
+        subtitle: 'منصة تحليل الكريبتو والأسهم والفوركس بالذكاء الاصطناعي',
+        autoRefresh: 'تحديث تلقائي كل 15 ثانية',
+        lblPrice: 'السعر الحالي',
+        lblChange24h: 'التغيّر اليومي',
+        lblVolume: 'حجم التداول',
         lblRisk: 'مؤشر المخاطر والتقلب',
-        chartTitle: 'شارت السعر التفاعلي + مستويات التحليل',
+        chartTitle: 'الشارت التفاعلي + مستويات التحليل',
         lblSupport: 'دعم الفريم',
         lblResistance: 'مقاومة الفريم',
         lblBullLine: 'الهدف المتفائل (AI)',
@@ -812,23 +1014,22 @@
         lblBase: 'سيناريو أساسي',
         lblBull: 'سيناريو متفائل',
         lblFactors: 'أهم العوامل المؤثرة:',
-        timeframePrefix: 'الإطار الزمني للتقدير: ',
-        ibHeading: 'ابدأ التداول بوعي وخطة واضحة',
-        ibBody: 'استخدم التحليل والشارت قبل أي قرار، ولو جاهز تفتح حساب تداول من خلال شريكنا المعتمد تقدر تبدأ مباشرة من هنا.',
+        timeframePrefix: 'الإطار الزمني: ',
+        ibHeading: 'تداول بوضوح وبيانات حقيقية',
+        ibBody: 'تابع الكريبتو والأسهم والفوركس مع مستويات الدعم والمقاومة وسيناريوهات الذكاء الاصطناعي في مكان واحد.',
         ibBtn: 'افتح حساب تداول',
         ibBtnBroker: (b) => `افتح حساب على ${b}`,
-        ibPendingAlert: 'سيتم ربط رابط الوسيط (IB_REFERRAL_URL) من إعدادات Vercel فور استلامه من المدير.',
-        telegramBtn: 'قناة التنبيهات (Telegram)',
+        ibPendingAlert: 'أضف IB_REFERRAL_URL في إعدادات Vercel لتفعيل رابط الوسيط.',
+        telegramBtn: 'قناة التنبيهات',
         trends: { BULLISH: 'اتجاه صاعد', NEUTRAL: 'اتجاه عرضي', BEARISH: 'اتجاه هابط' },
-        aiLoading: 'جاري جلب التحليل الذكي...',
+        aiLoading: 'جاري تحديث التحليل...',
         aiBadgeLive: 'Gemini AI',
         aiBadgeFallback: 'تحليل فني',
         updated: (t) => `آخر تحديث: ${t}`,
-        zoomHint: 'استخدم عجلة الماوس للـ Zoom In / Out واسحب الشارت يمين أو شمال للتحرك.',
+        zoomHint: 'استخدم عجلة الماوس للزوم واسحب الشارت يمين أو شمال للتحرك.',
         resetZoom: 'إعادة ضبط',
-        expandTitle: 'تكبير / تصغير الشارت',
         tfLabels: { '1m': '1د', '2m': '2د', '1h': 'ساعة', '1d': 'يوم', '1w': 'أسبوع', '1y': 'سنة', 'max': 'ماكس' },
-        disclaimer: 'إخلاء مسؤولية: جميع البيانات والتحليلات وتقديرات الأسعار في هذه المنصة لأغراض تعليمية ومعلوماتية فقط وليست نصيحة استثمارية أو مالية أو ضمانًا لأي أرباح. تداول العملات الرقمية ينطوي على مخاطر عالية.',
+        disclaimer: 'إخلاء مسؤولية: جميع البيانات والتحليلات وتقديرات الأسعار في هذه المنصة لأغراض تعليمية ومعلوماتية فقط وليست نصيحة استثمارية أو مالية أو ضمانًا لأي أرباح.',
         legendPrice: 'السعر',
         legendSupport: 'الدعم',
         legendResistance: 'المقاومة',
@@ -836,47 +1037,46 @@
       },
       en: {
         dir: 'ltr',
-        subtitle: 'AI-Powered Crypto Risk, Interactive Chart & Gemini Analytics',
-        analyzeBtn: 'Analyze Coin',
-        analyzing: 'Analyzing...',
-        lblPrice: 'Current Price (USD)',
-        lblChange24h: '24h Change',
-        lblVolume: '24h Volume',
-        lblRisk: 'Volatility & Risk Score',
-        chartTitle: 'Interactive Price Chart & AI Key Levels',
-        lblSupport: 'Range Support',
-        lblResistance: 'Range Resistance',
+        menuTitle: 'Global Markets',
+        markets: { crypto: 'Crypto Market', stocks: 'Stock Market', forex: 'Forex & Metals' },
+        subtitle: 'AI Intelligence for Crypto, Stocks & Forex',
+        autoRefresh: 'Auto-refresh every 15s',
+        lblPrice: 'Live Price',
+        lblChange24h: 'Daily Change',
+        lblVolume: 'Volume',
+        lblRisk: 'Volatility & Risk',
+        chartTitle: 'Interactive Chart & Key Levels',
+        lblSupport: 'Support',
+        lblResistance: 'Resistance',
         lblBullLine: 'AI Bullish Target',
-        aiTitle: 'Gemini AI Market Analysis',
+        aiTitle: 'Gemini AI Analysis',
         lblBear: 'Bearish Case',
         lblBase: 'Base Case',
         lblBull: 'Bullish Case',
         lblFactors: 'Key Factors:',
-        timeframePrefix: 'Scenario Horizon: ',
-        ibHeading: 'Trade With Data, Not Guesswork',
-        ibBody: 'Review live risk scores, dynamic support/resistance, and AI scenarios before placing any trade. Ready to start with our partner broker?',
+        timeframePrefix: 'Horizon: ',
+        ibHeading: 'Trade With Clarity & Live Data',
+        ibBody: 'Track Crypto, Stocks, and Forex with real-time support/resistance levels and AI scenario analysis in one workspace.',
         ibBtn: 'Open Trading Account',
         ibBtnBroker: (b) => `Trade on ${b}`,
-        ibPendingAlert: 'Link your partner referral URL by setting IB_REFERRAL_URL in Vercel Environment Variables.',
-        telegramBtn: 'Alerts Channel (Telegram)',
+        ibPendingAlert: 'Set IB_REFERRAL_URL in Vercel Environment Variables to connect your partner link.',
+        telegramBtn: 'Alerts Channel',
         trends: { BULLISH: 'Bullish', NEUTRAL: 'Neutral', BEARISH: 'Bearish' },
-        aiLoading: 'Generating real-time AI analysis...',
+        aiLoading: 'Updating analysis...',
         aiBadgeLive: 'Gemini AI',
         aiBadgeFallback: 'Technical Snapshot',
         updated: (t) => `Updated: ${t}`,
-        zoomHint: 'Scroll mouse wheel to zoom in/out and drag horizontally to pan.',
+        zoomHint: 'Scroll to zoom in/out and drag horizontally to pan.',
         resetZoom: 'Reset',
-        expandTitle: 'Expand / Collapse Chart',
         tfLabels: { '1m': '1m', '2m': '2m', '1h': '1h', '1d': '1D', '1w': '1W', '1y': '1Y', 'max': 'MAX' },
-        disclaimer: 'Disclaimer: All data, charts, AI commentary, and scenario price targets on this platform are for educational and informational purposes only — not financial advice or guaranteed returns. Crypto trading carries high risk.',
+        disclaimer: 'Disclaimer: All market data, charts, AI commentary, and price scenarios are for educational and informational purposes only — not financial advice or guaranteed returns.',
         legendPrice: 'Price',
         legendSupport: 'Support',
         legendResistance: 'Resistance',
-        legendTarget: 'AI Bullish Target'
+        legendTarget: 'AI Target'
       }
     };
 
-    // Custom vertical crosshair plugin for ultra-responsive chart feel
     const crosshairPlugin = {
       id: 'verticalCrosshair',
       afterDatasetsDraw(chart) {
@@ -890,7 +1090,7 @@
         ctx.moveTo(x, top);
         ctx.lineTo(x, bottom);
         ctx.lineWidth = 1;
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
         ctx.setLineDash([4, 4]);
         ctx.stroke();
         ctx.restore();
@@ -898,42 +1098,53 @@
     };
 
     let currentLang = 'ar';
+    let currentMarket = 'crypto';
     let currentTf = '1d';
+    let currentAsset = 'bitcoin';
     let isExpanded = false;
-    let priceChart = null;
+    let marketsCatalog = { crypto: [], stocks: [], forex: [] };
     let publicConfig = { ib_url: '', ib_broker_name: '', telegram_url: '' };
+    let priceChart = null;
     let lastChartData = null;
     let lastAiData = null;
+    let refreshTimer = null;
 
-    function fmtUsd(val) {
+    function fmtPrice(val) {
       if (val === null || val === undefined || isNaN(val)) return '--';
       const n = Number(val);
-      if (n < 0.0001) return '$' + n.toFixed(8);
-      if (n < 0.01) return '$' + n.toFixed(6);
-      if (n < 1) return '$' + n.toFixed(4);
-      return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const prefix = (currentMarket === 'forex' && n < 10) ? '' : '$';
+      if (n < 0.0001) return prefix + n.toFixed(8);
+      if (n < 0.01) return prefix + n.toFixed(6);
+      if (n < 10) return prefix + n.toFixed(4);
+      return prefix + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
     function fmtVol(val) {
       const n = Number(val || 0);
+      if (!n) return '--';
       if (n >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B';
       if (n >= 1e6) return '$' + (n / 1e6).toFixed(2) + 'M';
-      return fmtUsd(n);
+      if (n >= 1e3) return '$' + (n / 1e3).toFixed(1) + 'K';
+      return fmtPrice(n);
     }
 
     function formatLabel(tsMs, tf) {
       const d = new Date(tsMs);
       const loc = currentLang === 'ar' ? 'ar-EG' : 'en-US';
-      if (tf === '1m' || tf === '2m') {
-        return d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
-      }
-      if (tf === '1h') {
-        return d.toLocaleString(loc, { month: 'short', day: 'numeric', hour: '2-digit' });
-      }
-      if (tf === '1y' || tf === 'max' || tf === '1w') {
-        return d.toLocaleDateString(loc, { year: '2-digit', month: 'short' });
-      }
+      if (tf === '1m' || tf === '2m') return d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
+      if (tf === '1h') return d.toLocaleString(loc, { month: 'short', day: 'numeric', hour: '2-digit' });
+      if (tf === '1w' || tf === '1y' || tf === 'max') return d.toLocaleDateString(loc, { year: '2-digit', month: 'short' });
       return d.toLocaleDateString(loc, { month: 'short', day: 'numeric' });
+    }
+
+    function openDrawer() {
+      document.getElementById('drawer').classList.add('open');
+      document.getElementById('drawerBackdrop').classList.add('open');
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawer').classList.remove('open');
+      document.getElementById('drawerBackdrop').classList.remove('open');
     }
 
     function applyLanguageStrings() {
@@ -943,8 +1154,14 @@
       document.getElementById('btnAr').classList.toggle('active', currentLang === 'ar');
       document.getElementById('btnEn').classList.toggle('active', currentLang === 'en');
 
+      document.getElementById('menuTitle').textContent = t.menuTitle;
+      document.getElementById('navCrypto').textContent = t.markets.crypto;
+      document.getElementById('navStocks').textContent = t.markets.stocks;
+      document.getElementById('navForex').textContent = t.markets.forex;
+      document.getElementById('activeMarketPill').textContent = t.markets[currentMarket];
+
       document.getElementById('subtitle').textContent = t.subtitle;
-      document.getElementById('analyzeBtn').textContent = t.analyzeBtn;
+      document.getElementById('autoRefreshLabel').textContent = t.autoRefresh;
       document.getElementById('lblPrice').textContent = t.lblPrice;
       document.getElementById('lblChange24h').textContent = t.lblChange24h;
       document.getElementById('lblVolume').textContent = t.lblVolume;
@@ -963,134 +1180,158 @@
       document.getElementById('footerDisclaimer').textContent = t.disclaimer;
       document.getElementById('zoomHint').textContent = t.zoomHint;
       document.getElementById('resetZoomBtn').textContent = t.resetZoom;
-      document.getElementById('expandBtn').title = t.expandTitle;
+      document.getElementById('legendPriceText').textContent = t.legendPrice;
+      document.getElementById('legendSupportText').textContent = t.legendSupport;
+      document.getElementById('legendResistanceText').textContent = t.legendResistance;
+      document.getElementById('legendTargetText').textContent = t.legendTarget;
 
-      document.querySelectorAll('.tf-btn').forEach(b => {
-        b.textContent = t.tfLabels[b.dataset.tf] || b.dataset.tf;
-      });
-
+      document.querySelectorAll('.tf-btn').forEach(b => { b.textContent = t.tfLabels[b.dataset.tf] || b.dataset.tf; });
       const ibBtn = document.getElementById('ibCtaBtn');
       ibBtn.textContent = publicConfig.ib_broker_name ? t.ibBtnBroker(publicConfig.ib_broker_name) : t.ibBtn;
       document.getElementById('telegramBtn').textContent = t.telegramBtn;
+    }
+
+    function populateAssetsForMarket(market) {
+      const list = marketsCatalog[market] || [];
+      const select = document.getElementById('assetSelect');
+      select.innerHTML = '';
+      list.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        opt.textContent = item.label;
+        select.appendChild(opt);
+      });
+
+      const chips = document.getElementById('quickChips');
+      chips.innerHTML = '';
+      list.slice(0, 6).forEach(item => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip';
+        b.dataset.asset = item.id;
+        b.textContent = item.short;
+        b.onclick = () => selectAsset(item.id);
+        chips.appendChild(b);
+      });
+
+      if (list.length) {
+        currentAsset = list[0].id;
+        select.value = currentAsset;
+        updateActiveChip();
+      }
+    }
+
+    function updateActiveChip() {
+      document.querySelectorAll('.chip').forEach(c => {
+        c.classList.toggle('active', c.dataset.asset === currentAsset);
+      });
+    }
+
+    function switchMarket(market) {
+      currentMarket = market;
+      document.querySelectorAll('.market-nav-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.market === market);
+      });
+      closeDrawer();
+      applyLanguageStrings();
+      populateAssetsForMarket(market);
+      runAll(true);
+    }
+
+    function selectAsset(assetId) {
+      currentAsset = assetId;
+      document.getElementById('assetSelect').value = assetId;
+      updateActiveChip();
+      runAll(true);
     }
 
     function setLanguage(lang) {
       if (currentLang === lang) return;
       currentLang = lang;
       applyLanguageStrings();
-      runFullAnalysis();
+      runAll(true);
     }
 
     function toggleExpandChart() {
       isExpanded = !isExpanded;
-      document.getElementById('mainGrid').classList.toggle('chart-expanded', isExpanded);
-      document.getElementById('chartPanel').classList.toggle('expanded', isExpanded);
-
-      // Swap L-bracket SVG between expand (outward) and collapse (inward)
+      document.getElementById('workspace').classList.toggle('expanded', isExpanded);
       document.getElementById('expandIcon').innerHTML = isExpanded
         ? '<path d="M9 4v5H4" /><path d="M15 4v5h5" /><path d="M9 20v-5H4" /><path d="M15 20v-5h5" />'
         : '<path d="M4 9V4h5" /><path d="M20 9V4h-5" /><path d="M4 15v5h5" /><path d="M20 15v5h-5" />';
 
-      setTimeout(() => { if (priceChart) priceChart.resize(); }, 360);
+      // Smoothly resize chart during and right after flex transition finishes
+      let step = 0;
+      const timer = setInterval(() => {
+        if (priceChart) priceChart.resize();
+        if (++step >= 12) clearInterval(timer);
+      }, 55);
+    }
+
+    function toggleDataset(idx, btnEl) {
+      if (!priceChart || !priceChart.data.datasets[idx]) return;
+      const visible = priceChart.isDatasetVisible(idx);
+      priceChart.setDatasetVisibility(idx, !visible);
+      btnEl.classList.toggle('muted', visible);
+      priceChart.update();
     }
 
     function setTimeframe(tf) {
       if (currentTf === tf) return;
       currentTf = tf;
-      document.querySelectorAll('.tf-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.tf === tf);
-      });
-      loadChartAndAi();
+      document.querySelectorAll('.tf-btn').forEach(b => b.classList.toggle('active', b.dataset.tf === tf));
+      loadChartAndAi(true);
     }
 
     function zoomChart(factor) {
-      if (priceChart && typeof priceChart.zoom === 'function') {
-        priceChart.zoom(factor);
-      }
+      if (priceChart && typeof priceChart.zoom === 'function') priceChart.zoom(factor);
     }
 
     function resetZoomChart() {
-      if (priceChart && typeof priceChart.resetZoom === 'function') {
-        priceChart.resetZoom();
-      }
+      if (priceChart && typeof priceChart.resetZoom === 'function') priceChart.resetZoom();
     }
 
-    function pickCoin(coinId) {
-      document.getElementById('coinSelect').value = coinId;
-      document.querySelectorAll('.chip').forEach(ch => {
-        ch.classList.toggle('active', ch.dataset.coin === coinId);
-      });
-      runFullAnalysis();
-    }
-
-    async function loadConfig() {
-      try {
-        const res = await fetch('/config');
-        if (!res.ok) return;
-        publicConfig = await res.json();
-        const ibBtn = document.getElementById('ibCtaBtn');
-        if (publicConfig.ib_url) {
-          ibBtn.href = publicConfig.ib_url;
-          ibBtn.onclick = null;
-        } else {
-          ibBtn.href = '#';
-          ibBtn.onclick = (e) => {
-            e.preventDefault();
-            alert(I18N[currentLang].ibPendingAlert);
-          };
-        }
-        const tgBtn = document.getElementById('telegramBtn');
-        if (publicConfig.telegram_url) {
-          tgBtn.href = publicConfig.telegram_url;
-          tgBtn.style.display = 'inline-flex';
-        }
-        applyLanguageStrings();
-      } catch (_) {}
-    }
-
-    function renderChart(chartData, aiData) {
+    function renderChart(chartData, aiData, animate = true) {
       if (!chartData || !chartData.points || !chartData.points.length) return;
-      const t = I18N[currentLang];
       const labels = chartData.points.map(pt => formatLabel(pt.ts, chartData.timeframe || currentTf));
       const prices = chartData.points.map(pt => pt.price);
-      const supVal = chartData.support ?? chartData.support_7d;
-      const resVal = chartData.resistance ?? chartData.resistance_7d;
       const isUp = prices[prices.length - 1] >= prices[0];
-      const lineColor = isUp ? '#38bdf8' : '#fb7185';
-      const fillTop = isUp ? 'rgba(56, 189, 248, 0.28)' : 'rgba(251, 113, 133, 0.24)';
+      const lineColor = isUp ? '#22c55e' : '#ef4444';
+      const fillTop = isUp ? 'rgba(34, 197, 94, 0.22)' : 'rgba(239, 68, 68, 0.2)';
+
+      document.getElementById('priceLegendLine').style.setProperty('--price-color', lineColor);
 
       const ctx = document.getElementById('priceChart').getContext('2d');
-      const gradient = ctx.createLinearGradient(0, 0, 0, 380);
+      const gradient = ctx.createLinearGradient(0, 0, 0, 420);
       gradient.addColorStop(0, fillTop);
-      gradient.addColorStop(1, 'rgba(7, 11, 20, 0.0)');
+      gradient.addColorStop(1, 'rgba(5, 5, 6, 0)');
 
       const datasets = [
         {
-          label: t.legendPrice,
+          label: I18N[currentLang].legendPrice,
           data: prices,
           borderColor: lineColor,
           backgroundColor: gradient,
-          borderWidth: 2.5,
+          borderWidth: 2.3,
           fill: true,
-          tension: 0.28,
+          tension: 0.25,
           pointRadius: 0,
-          pointHoverRadius: 6,
+          pointHoverRadius: 5,
           pointHoverBackgroundColor: lineColor,
           pointHoverBorderColor: '#ffffff',
           pointHoverBorderWidth: 2,
         },
         {
-          label: t.legendSupport,
-          data: labels.map(() => supVal),
-          borderColor: '#10b981',
+          label: I18N[currentLang].legendSupport,
+          data: labels.map(() => chartData.support),
+          borderColor: '#22c55e',
           borderWidth: 1.5,
           borderDash: [6, 5],
           pointRadius: 0,
           fill: false,
         },
         {
-          label: t.legendResistance,
-          data: labels.map(() => resVal),
+          label: I18N[currentLang].legendResistance,
+          data: labels.map(() => chartData.resistance),
           borderColor: '#f59e0b',
           borderWidth: 1.5,
           borderDash: [6, 5],
@@ -1101,11 +1342,11 @@
 
       if (aiData && aiData.bullish_target) {
         datasets.push({
-          label: t.legendTarget,
+          label: I18N[currentLang].legendTarget,
           data: labels.map(() => aiData.bullish_target),
           borderColor: '#a78bfa',
-          borderWidth: 1.5,
-          borderDash: [3, 4],
+          borderWidth: 1.8,
+          borderDash: [2, 4],
           pointRadius: 0,
           fill: false,
         });
@@ -1119,151 +1360,153 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          animation: { duration: 680, easing: 'easeOutQuart' },
+          animation: animate ? { duration: 550, easing: 'easeOutQuart' } : false,
           interaction: { mode: 'index', intersect: false },
           plugins: {
-            legend: { labels: { color: '#cbd5e1', boxWidth: 14, font: { size: 11 } } },
+            legend: { display: false },
             tooltip: {
-              backgroundColor: 'rgba(11, 18, 34, 0.96)',
-              titleColor: '#38bdf8',
-              bodyColor: '#f8fafc',
-              borderColor: 'rgba(56, 189, 248, 0.35)',
+              backgroundColor: 'rgba(13, 14, 17, 0.96)',
+              titleColor: '#ffffff',
+              bodyColor: '#d4d4d8',
+              borderColor: 'rgba(255, 255, 255, 0.16)',
               borderWidth: 1,
               padding: 10,
-              callbacks: {
-                label: (c) => `${c.dataset.label}: ${fmtUsd(c.parsed.y)}`
-              }
+              callbacks: { label: (c) => `${c.dataset.label}: ${fmtPrice(c.parsed.y)}` }
             },
             zoom: {
               pan: { enabled: true, mode: 'x' },
-              zoom: {
-                wheel: { enabled: true },
-                pinch: { enabled: true },
-                mode: 'x',
-              }
+              zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: 'x' }
             }
           },
           scales: {
             x: {
-              ticks: { color: '#94a3b8', maxTicksLimit: 8, font: { size: 11 } },
-              grid: { color: 'rgba(148, 163, 184, 0.07)' }
+              ticks: { color: '#71717a', maxTicksLimit: 8, font: { size: 11 } },
+              grid: { color: 'rgba(255, 255, 255, 0.04)' }
             },
             y: {
-              ticks: { color: '#94a3b8', font: { size: 11 }, callback: (v) => fmtUsd(v) },
-              grid: { color: 'rgba(148, 163, 184, 0.08)' }
+              ticks: { color: '#71717a', font: { size: 11 }, callback: (v) => fmtPrice(v) },
+              grid: { color: 'rgba(255, 255, 255, 0.06)' }
             }
           }
         }
       });
     }
 
-    async function loadChartAndAi() {
+    async function loadChartAndAi(includeAi = true) {
       const t = I18N[currentLang];
-      const coin = document.getElementById('coinSelect').value;
       const errBox = document.getElementById('errorBox');
-      document.getElementById('aiSummary').textContent = t.aiLoading;
+      if (includeAi) document.getElementById('aiSummary').textContent = t.aiLoading;
 
-      try {
-        const chartRes = await fetch(`/chart/${coin}?tf=${currentTf}`);
-        if (chartRes.ok) {
-          const chartData = await chartRes.json();
-          lastChartData = chartData;
-          const chTf = Number(chartData.change_pct ?? chartData.change_7d_pct ?? 0);
-          const bTf = document.getElementById('changeTfBadge');
-          bTf.textContent = `${t.tfLabels[currentTf] || currentTf}: ${chTf >= 0 ? '+' : ''}${chTf.toFixed(2)}%`;
-          bTf.className = `badge ${chTf >= 0 ? 'bullish' : 'bearish'}`;
-          document.getElementById('valSupport').textContent = fmtUsd(chartData.support ?? chartData.support_7d);
-          document.getElementById('valResistance').textContent = fmtUsd(chartData.resistance ?? chartData.resistance_7d);
-          renderChart(chartData, null);
-        }
+      const chartRes = await fetch(`/chart/${currentAsset}?tf=${currentTf}`);
+      if (chartRes.ok) {
+        const chartData = await chartRes.json();
+        lastChartData = chartData;
+        const ch = Number(chartData.change_pct || 0);
+        const bTf = document.getElementById('changeTfBadge');
+        bTf.textContent = `${t.tfLabels[currentTf] || currentTf}: ${ch >= 0 ? '+' : ''}${ch.toFixed(2)}%`;
+        bTf.className = `badge ${ch >= 0 ? 'bullish' : 'bearish'}`;
+        document.getElementById('valSupport').textContent = fmtPrice(chartData.support);
+        document.getElementById('valResistance').textContent = fmtPrice(chartData.resistance);
+        renderChart(chartData, lastAiData, includeAi);
+      }
 
-        const aiRes = await fetch(`/ai-analysis/${coin}?lang=${currentLang}&tf=${currentTf}`);
-        if (aiRes.ok) {
-          const ai = await aiRes.json();
-          lastAiData = ai;
-          const trendBadge = document.getElementById('trendBadge');
-          const trKey = ai.trend || 'NEUTRAL';
-          trendBadge.textContent = t.trends[trKey] || trKey;
-          trendBadge.className = `badge ${trKey.toLowerCase()}`;
-          document.getElementById('aiSourceBadge').textContent = ai.source === 'gemini' ? t.aiBadgeLive : t.aiBadgeFallback;
-          document.getElementById('aiSummary').textContent = ai.summary || '';
-          document.getElementById('valBear').textContent = fmtUsd(ai.bearish_target);
-          document.getElementById('valBase').textContent = fmtUsd(ai.base_target);
-          document.getElementById('valBull').textContent = fmtUsd(ai.bullish_target);
-          document.getElementById('valBullLine').textContent = fmtUsd(ai.bullish_target);
+      if (!includeAi) return;
+      const aiRes = await fetch(`/ai-analysis/${currentAsset}?lang=${currentLang}&tf=${currentTf}`);
+      if (aiRes.ok) {
+        const ai = await aiRes.json();
+        lastAiData = ai;
+        const trKey = ai.trend || 'NEUTRAL';
+        const tb = document.getElementById('trendBadge');
+        tb.textContent = t.trends[trKey] || trKey;
+        tb.className = `badge ${trKey.toLowerCase()}`;
+        document.getElementById('aiSourceBadge').textContent = ai.source === 'gemini' ? t.aiBadgeLive : t.aiBadgeFallback;
+        document.getElementById('aiSummary').textContent = ai.summary || '';
+        document.getElementById('valBear').textContent = fmtPrice(ai.bearish_target);
+        document.getElementById('valBase').textContent = fmtPrice(ai.base_target);
+        document.getElementById('valBull').textContent = fmtPrice(ai.bullish_target);
+        document.getElementById('valBullLine').textContent = fmtPrice(ai.bullish_target);
 
-          const ul = document.getElementById('factorsList');
-          ul.innerHTML = '';
-          (ai.key_factors || []).forEach(f => {
-            const li = document.createElement('li');
-            li.textContent = f;
-            ul.appendChild(li);
-          });
-          document.getElementById('timeframeText').textContent = `${t.timeframePrefix}${ai.timeframe || ''}`;
-          if (lastChartData) renderChart(lastChartData, lastAiData);
-        }
-      } catch (err) {
-        errBox.textContent = err.message || 'Chart load error.';
-        errBox.style.display = 'block';
+        const ul = document.getElementById('factorsList');
+        ul.innerHTML = '';
+        (ai.key_factors || []).forEach(f => {
+          const li = document.createElement('li');
+          li.textContent = f;
+          ul.appendChild(li);
+        });
+        document.getElementById('timeframeText').textContent = `${t.timeframePrefix}${ai.timeframe || ''}`;
+        if (lastChartData) renderChart(lastChartData, lastAiData, false);
+        errBox.style.display = 'none';
       }
     }
 
-    async function runFullAnalysis() {
-      const t = I18N[currentLang];
-      const coin = document.getElementById('coinSelect').value;
-      const btn = document.getElementById('analyzeBtn');
+    async function runAll(includeAi = true) {
+      if (document.hidden && !includeAi) return;
       const errBox = document.getElementById('errorBox');
-
-      document.querySelectorAll('.chip').forEach(ch => {
-        ch.classList.toggle('active', ch.dataset.coin === coin);
-      });
-
-      errBox.style.display = 'none';
-      btn.disabled = true;
-      btn.textContent = t.analyzing;
-
       try {
-        const metricsRes = await fetch(`/analyze/${coin}`);
-        if (!metricsRes.ok) {
-          const d = await metricsRes.json().catch(() => ({}));
-          throw new Error(d.detail || 'Failed to load live coin metrics.');
+        const res = await fetch(`/analyze/${currentAsset}`);
+        if (!res.ok) {
+          const d = await res.json().catch(() => ({}));
+          throw new Error(d.detail || 'Data fetch error');
         }
+        const m = await res.json();
+        errBox.style.display = 'none';
 
-        const metrics = await metricsRes.json();
-        document.getElementById('valPrice').textContent = fmtUsd(metrics.price_usd);
-        const ch = Number(metrics.change_24h_pct || 0);
+        document.getElementById('valPrice').textContent = fmtPrice(m.price_usd);
+        const ch = Number(m.change_24h_pct || 0);
         const chEl = document.getElementById('valChange24h');
         chEl.textContent = `${ch >= 0 ? '+' : ''}${ch.toFixed(2)}%`;
-        chEl.style.color = ch >= 0 ? 'var(--green)' : 'var(--red)';
+        chEl.style.color = ch >= 0 ? 'var(--price-up)' : 'var(--price-down)';
+        document.getElementById('valVolume').textContent = fmtVol(m.volume_24h_usd);
 
-        document.getElementById('valVolume').textContent = fmtVol(metrics.volume_24h_usd);
-        const score = Number(metrics.risk_score || 0);
+        const score = Number(m.risk_score || 0);
         document.getElementById('valRisk').textContent = `${score} / 100`;
         const bar = document.getElementById('riskBar');
         bar.style.width = `${Math.min(100, Math.max(0, score))}%`;
-        bar.style.background = score >= 70 ? 'var(--red)' : (score >= 40 ? 'var(--amber)' : 'var(--green)');
+        bar.style.background = score >= 70 ? 'var(--price-down)' : (score >= 40 ? 'var(--resistance)' : 'var(--price-up)');
 
-        const srcBadge = document.getElementById('dataSourceBadge');
-        srcBadge.textContent = metrics.cached ? 'CACHE' : 'LIVE';
-        srcBadge.className = `badge ${metrics.cached ? 'cache' : 'live'}`;
-        document.getElementById('providerBadge').textContent = (metrics.provider || 'binance').toUpperCase();
-        document.getElementById('latencyBadge').textContent = `Latency: ${metrics.latency_ms} ms`;
-        document.getElementById('updatedText').textContent = t.updated(new Date().toLocaleTimeString());
+        document.getElementById('dataSourceBadge').textContent = m.cached ? 'CACHE' : 'LIVE';
+        document.getElementById('providerBadge').textContent = (m.provider || 'yahoo').toUpperCase();
+        document.getElementById('latencyBadge').textContent = `${m.latency_ms} ms`;
+        document.getElementById('updatedText').textContent = I18N[currentLang].updated(new Date().toLocaleTimeString());
 
-        await loadChartAndAi();
+        await loadChartAndAi(includeAi);
       } catch (err) {
-        errBox.textContent = err.message || 'Unexpected error.';
+        errBox.textContent = err.message || 'Temporary connection issue';
         errBox.style.display = 'block';
-      } finally {
-        btn.disabled = false;
-        btn.textContent = t.analyzeBtn;
       }
     }
 
-    document.getElementById('coinSelect').addEventListener('change', runFullAnalysis);
-    loadConfig();
-    applyLanguageStrings();
-    runFullAnalysis();
+    async function init() {
+      try {
+        const [mRes, cRes] = await Promise.all([fetch('/markets'), fetch('/config')]);
+        if (mRes.ok) marketsCatalog = await mRes.json();
+        if (cRes.ok) {
+          publicConfig = await cRes.json();
+          const ibBtn = document.getElementById('ibCtaBtn');
+          if (publicConfig.ib_url) {
+            ibBtn.href = publicConfig.ib_url;
+          } else {
+            ibBtn.href = '#';
+            ibBtn.onclick = (e) => { e.preventDefault(); alert(I18N[currentLang].ibPendingAlert); };
+          }
+          const tgBtn = document.getElementById('telegramBtn');
+          if (publicConfig.telegram_url) {
+            tgBtn.href = publicConfig.telegram_url;
+            tgBtn.style.display = 'inline-flex';
+          }
+        }
+      } catch (_) {}
+
+      applyLanguageStrings();
+      populateAssetsForMarket('crypto');
+      document.getElementById('assetSelect').addEventListener('change', (e) => selectAsset(e.target.value));
+      await runAll(true);
+
+      // Smart live auto-refresh every 15s (pauses automatically when tab is hidden)
+      refreshTimer = setInterval(() => runAll(false), 15000);
+    }
+
+    init();
   </script>
 </body>
 </html>
