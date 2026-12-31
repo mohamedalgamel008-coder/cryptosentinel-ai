@@ -1,2004 +1,1002 @@
-&lt;!DOCTYPE html&gt;
-
-&lt;html lang=&quot;ar&quot; dir=&quot;rtl&quot;&gt;
-
-&lt;head&gt;
-
-  &lt;meta charset=&quot;UTF-8&quot; /&gt;
-
-  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot; /&gt;
-
-  &lt;title&gt;CryptoSentinel AI — Crypto Risk &amp; Gemini Analysis&lt;/title&gt;
-
-  &lt;link rel=&quot;icon&quot; type=&quot;image/png&quot; href=&quot;/logo.png&quot; /&gt;
-
-  &lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.googleapis.com&quot; /&gt;
-
-  &lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.gstatic.com&quot; crossorigin /&gt;
-
-  &lt;link href=&quot;https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap&quot; rel=&quot;stylesheet&quot; /&gt;
-
-  &lt;script src=&quot;https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js&quot;&gt;&lt;/script&gt;
-
-  &lt;style&gt;
-
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CryptoSentinel AI — Crypto Risk & Gemini Analysis</title>
+  <link rel="icon" type="image/png" href="/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
     :root {
-
       --bg: #070b14;
-
       --card: rgba(15, 23, 42, 0.78);
-
       --border: rgba(148, 163, 184, 0.16);
-
       --text: #f8fafc;
-
       --muted: #94a3b8;
-
       --accent: #38bdf8;
-
       --accent-2: #6366f1;
-
       --green: #10b981;
-
       --amber: #f59e0b;
-
       --red: #ef4444;
-
     }
-
-
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
-
-
     body {
-
       font-family: 'Cairo', 'Inter', system-ui, sans-serif;
-
       background:
-
         radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.14), transparent 36%),
-
         radial-gradient(circle at 88% 8%, rgba(99, 102, 241, 0.16), transparent 38%),
-
         var(--bg);
-
       color: var(--text);
-
       min-height: 100vh;
-
       line-height: 1.6;
-
     }
-
-
 
     html[lang="en"] body {
-
       font-family: 'Inter', 'Cairo', system-ui, sans-serif;
-
     }
-
-
 
     .container {
-
       max-width: 1120px;
-
       margin: 0 auto;
-
       padding: 20px 16px 40px;
-
     }
-
-
 
     header {
-
       display: flex;
-
       flex-wrap: wrap;
-
       align-items: center;
-
       justify-content: space-between;
-
       gap: 14px;
-
       margin-bottom: 20px;
-
       padding-bottom: 16px;
-
       border-bottom: 1px solid var(--border);
-
     }
-
-
 
     .brand {
-
       display: flex;
-
       align-items: center;
-
       gap: 12px;
-
     }
-
-
 
     .brand img {
-
       width: 44px;
-
       height: 44px;
-
       border-radius: 12px;
-
       object-fit: cover;
-
       border: 1px solid rgba(56, 189, 248, 0.35);
-
       box-shadow: 0 0 18px rgba(56, 189, 248, 0.2);
-
     }
-
-
 
     .brand h1 {
-
       font-size: 1.3rem;
-
       font-weight: 800;
-
       letter-spacing: -0.02em;
-
     }
-
-
 
     .brand p {
-
       font-size: 0.85rem;
-
       color: var(--muted);
-
     }
-
-
 
     .header-actions {
-
       display: flex;
-
       align-items: center;
-
       gap: 10px;
-
     }
-
-
 
     .lang-toggle {
-
       display: inline-flex;
-
       background: rgba(15, 23, 42, 0.9);
-
       border: 1px solid var(--border);
-
       border-radius: 999px;
-
       padding: 3px;
-
     }
-
-
 
     .lang-btn {
-
       border: none;
-
       background: transparent;
-
       color: var(--muted);
-
       font-family: inherit;
-
       font-weight: 700;
-
       font-size: 0.82rem;
-
       padding: 6px 14px;
-
       border-radius: 999px;
-
       cursor: pointer;
-
       transition: all 0.2s ease;
-
     }
-
-
 
     .lang-btn.active {
-
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
-
       color: #fff;
-
     }
-
-
 
     .controls-card {
-
       background: var(--card);
-
       border: 1px solid var(--border);
-
       border-radius: 16px;
-
       padding: 16px;
-
       margin-bottom: 18px;
-
       backdrop-filter: blur(12px);
-
     }
-
-
 
     .controls-row {
-
       display: flex;
-
       flex-wrap: wrap;
-
       gap: 10px;
-
       align-items: center;
-
     }
-
-
 
     select, .btn-primary {
-
       font-family: inherit;
-
       font-size: 0.95rem;
-
       border-radius: 12px;
-
       padding: 11px 14px;
-
     }
-
-
 
     select {
-
       flex: 1;
-
       min-width: 210px;
-
       background: #0b1222;
-
       color: var(--text);
-
       border: 1px solid var(--border);
-
       outline: none;
-
     }
-
-
 
     .btn-primary {
-
       border: none;
-
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
-
       color: #fff;
-
       font-weight: 700;
-
       cursor: pointer;
-
       padding: 11px 22px;
-
       transition: opacity 0.2s ease, transform 0.15s ease;
-
     }
-
-
 
     .btn-primary:hover { opacity: 0.93; transform: translateY(-1px); }
-
     .btn-primary:disabled { opacity: 0.55; cursor: wait; transform: none; }
 
-
-
     .quick-coins {
-
       display: flex;
-
       flex-wrap: wrap;
-
       gap: 8px;
-
       margin-top: 12px;
-
     }
-
-
 
     .chip {
-
       border: 1px solid var(--border);
-
       background: rgba(30, 41, 59, 0.55);
-
       color: #e2e8f0;
-
       font-family: inherit;
-
       font-size: 0.8rem;
-
       font-weight: 600;
-
       padding: 5px 12px;
-
       border-radius: 999px;
-
       cursor: pointer;
-
       transition: all 0.2s ease;
-
     }
-
-
 
     .chip:hover, .chip.active {
-
       border-color: var(--accent);
-
       background: rgba(56, 189, 248, 0.16);
-
       color: #fff;
-
     }
-
-
 
     .kpi-grid {
-
       display: grid;
-
       grid-template-columns: repeat(4, minmax(0, 1fr));
-
       gap: 12px;
-
       margin-bottom: 18px;
-
     }
-
-
 
     .kpi-card {
-
       background: var(--card);
-
       border: 1px solid var(--border);
-
       border-radius: 16px;
-
       padding: 16px;
-
     }
-
-
 
     .kpi-label {
-
       font-size: 0.8rem;
-
       color: var(--muted);
-
       margin-bottom: 6px;
-
     }
-
-
 
     .kpi-value {
-
       font-size: 1.45rem;
-
       font-weight: 800;
-
       letter-spacing: -0.02em;
-
       direction: ltr;
-
       text-align: start;
-
     }
-
-
 
     .risk-bar-wrap {
-
       margin-top: 8px;
-
       height: 7px;
-
       background: rgba(148, 163, 184, 0.18);
-
       border-radius: 999px;
-
       overflow: hidden;
-
     }
-
-
 
     .risk-bar {
-
       height: 100%;
-
       width: 0%;
-
       border-radius: 999px;
-
       transition: width 0.45s ease, background 0.3s ease;
-
     }
-
-
 
     .meta-strip {
-
       display: flex;
-
       flex-wrap: wrap;
-
       justify-content: space-between;
-
       align-items: center;
-
       gap: 8px;
-
       font-size: 0.8rem;
-
       color: var(--muted);
-
       margin-bottom: 14px;
-
     }
-
-
 
     .badge {
-
       display: inline-flex;
-
       align-items: center;
-
       gap: 5px;
-
       font-size: 0.74rem;
-
       font-weight: 700;
-
       padding: 4px 10px;
-
       border-radius: 999px;
-
       border: 1px solid var(--border);
-
       background: rgba(15, 23, 42, 0.85);
-
     }
-
-
 
     .badge.live { color: var(--green); border-color: rgba(16, 185, 129, 0.35); }
-
     .badge.cache { color: var(--accent); border-color: rgba(56, 189, 248, 0.35); }
-
     .badge.bullish { color: var(--green); border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.12); }
-
     .badge.bearish { color: var(--red); border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.12); }
-
     .badge.neutral { color: var(--amber); border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.12); }
-
     .badge.gemini { color: #c4b5fd; border-color: rgba(139, 92, 246, 0.4); background: rgba(139, 92, 246, 0.12); }
 
-
-
     .main-grid {
-
       display: grid;
-
       grid-template-columns: 1.35fr 1fr;
-
       gap: 16px;
-
       margin-bottom: 18px;
-
     }
-
-
 
     .panel {
-
       background: var(--card);
-
       border: 1px solid var(--border);
-
       border-radius: 16px;
-
       padding: 18px;
-
       backdrop-filter: blur(12px);
-
     }
-
-
 
     .panel-header {
-
       display: flex;
-
       flex-wrap: wrap;
-
       align-items: center;
-
       justify-content: space-between;
-
       gap: 8px;
-
       margin-bottom: 14px;
-
     }
-
-
 
     .panel-title {
-
       font-size: 1.05rem;
-
       font-weight: 700;
-
     }
-
-
 
     .chart-box {
-
       position: relative;
-
       height: 300px;
-
       width: 100%;
-
     }
-
-
 
     .levels-row {
-
       display: grid;
-
       grid-template-columns: repeat(3, minmax(0, 1fr));
-
       gap: 8px;
-
       margin-top: 12px;
-
     }
-
-
 
     .level-pill {
-
       background: rgba(11, 18, 34, 0.78);
-
       border: 1px solid var(--border);
-
       border-radius: 10px;
-
       padding: 8px 10px;
-
       font-size: 0.78rem;
-
     }
-
-
 
     .level-pill strong {
-
       display: block;
-
       font-size: 0.95rem;
-
       direction: ltr;
-
       text-align: start;
-
       margin-top: 2px;
-
     }
-
-
 
     .ai-summary {
-
       font-size: 0.95rem;
-
       color: #e2e8f0;
-
       margin-bottom: 14px;
-
       line-height: 1.75;
-
     }
-
-
 
     .scenarios-grid {
-
       display: grid;
-
       grid-template-columns: repeat(3, minmax(0, 1fr));
-
       gap: 8px;
-
       margin-bottom: 14px;
-
     }
-
-
 
     .scenario-box {
-
       border-radius: 12px;
-
       padding: 10px;
-
       border: 1px solid var(--border);
-
       background: rgba(11, 18, 34, 0.78);
-
       text-align: center;
-
     }
-
-
 
     .scenario-box .s-label { font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
-
     .scenario-box .s-price { font-size: 1.02rem; font-weight: 800; direction: ltr; }
-
     .scenario-box.bear .s-price { color: var(--red); }
-
     .scenario-box.base .s-price { color: var(--amber); }
-
     .scenario-box.bull .s-price { color: var(--green); }
 
-
-
     .factors-title {
-
       font-size: 0.85rem;
-
       font-weight: 700;
-
       color: var(--muted);
-
       margin-bottom: 6px;
-
     }
-
-
 
     .factors-list {
-
       list-style: none;
-
       display: flex;
-
       flex-direction: column;
-
       gap: 6px;
-
       font-size: 0.86rem;
-
       color: #cbd5e1;
-
       margin-bottom: 12px;
-
     }
-
-
 
     .factors-list li::before {
-
       content: "• ";
-
       color: var(--accent);
-
       font-weight: 800;
-
     }
-
-
 
     .timeframe-note {
-
       font-size: 0.78rem;
-
       color: var(--muted);
-
     }
-
-
 
     .ib-banner {
-
       background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(99, 102, 241, 0.18));
-
       border: 1px solid rgba(56, 189, 248, 0.38);
-
       border-radius: 16px;
-
       padding: 20px;
-
       display: flex;
-
       flex-wrap: wrap;
-
       align-items: center;
-
       justify-content: space-between;
-
       gap: 16px;
-
       margin-bottom: 18px;
-
     }
-
-
 
     .ib-banner h2 {
-
       font-size: 1.15rem;
-
       font-weight: 800;
-
       margin-bottom: 4px;
-
     }
-
-
 
     .ib-banner p {
-
       font-size: 0.9rem;
-
       color: #cbd5e1;
-
       max-width: 620px;
-
     }
-
-
 
     .ib-actions {
-
       display: flex;
-
       flex-wrap: wrap;
-
       gap: 10px;
-
     }
-
-
 
     .btn-cta {
-
       display: inline-flex;
-
       align-items: center;
-
       justify-content: center;
-
       gap: 8px;
-
       text-decoration: none;
-
       font-weight: 800;
-
       font-size: 0.92rem;
-
       padding: 12px 20px;
-
       border-radius: 12px;
-
       color: #070b14;
-
       background: linear-gradient(135deg, #38bdf8, #34d399);
-
       transition: transform 0.15s ease, opacity 0.2s ease;
-
     }
-
-
 
     .btn-cta:hover { transform: translateY(-1px); opacity: 0.94; }
 
-
-
     .btn-secondary {
-
       display: inline-flex;
-
       align-items: center;
-
       justify-content: center;
-
       text-decoration: none;
-
       font-weight: 700;
-
       font-size: 0.88rem;
-
       padding: 12px 18px;
-
       border-radius: 12px;
-
       color: var(--text);
-
       border: 1px solid var(--border);
-
       background: rgba(15, 23, 42, 0.72);
-
     }
-
-
 
     .error-box {
-
       display: none;
-
       background: rgba(239, 68, 68, 0.12);
-
       border: 1px solid rgba(239, 68, 68, 0.4);
-
       color: #fecaca;
-
       border-radius: 12px;
-
       padding: 12px 14px;
-
       margin-bottom: 14px;
-
       font-size: 0.9rem;
-
     }
-
-
 
     footer {
-
       border-top: 1px solid var(--border);
-
       padding-top: 16px;
-
       font-size: 0.8rem;
-
       color: var(--muted);
-
       text-align: center;
-
       line-height: 1.7;
-
     }
-
-
 
     @media (max-width: 900px) {
-
       .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
       .main-grid { grid-template-columns: 1fr; }
-
     }
-
-
 
     @media (max-width: 520px) {
-
       .scenarios-grid, .levels-row { grid-template-columns: 1fr; }
-
       .kpi-value { font-size: 1.25rem; }
-
       .chart-box { height: 245px; }
-
     }
-
-  &lt;/style&gt;
-
-&lt;/head&gt;
-
-&lt;body&gt;
-
-  &lt;div class=&quot;container&quot;&gt;
-
-    &lt;header&gt;
-
-      &lt;div class=&quot;brand&quot;&gt;
-
-        &lt;img src=&quot;/logo.png&quot; alt=&quot;CryptoSentinel AI Logo&quot; onerror=&quot;this.style.display=&#39;none&#39;&quot; /&gt;
-
-        &lt;div&gt;
-
-          &lt;h1&gt;CryptoSentinel AI&lt;/h1&gt;
-
-          &lt;p id=&quot;subtitle&quot;&gt;منصة تحليل الكريبتو والمخاطر بالذكاء الاصطناعي&lt;/p&gt;
-
-        &lt;/div&gt;
-
-      &lt;/div&gt;
-
-
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <img src="/logo.png" alt="CryptoSentinel AI Logo" onerror="this.style.display='none'" />
+        <div>
+          <h1>CryptoSentinel AI</h1>
+          <p id="subtitle">منصة تحليل الكريبتو والمخاطر بالذكاء الاصطناعي</p>
+        </div>
+      </div>
 
       <div class="header-actions">
-
         <div class="lang-toggle" role="group" aria-label="Language switch">
-
           <button id="btnAr" class="lang-btn active" type="button" onclick="setLanguage('ar')">عربي</button>
-
           <button id="btnEn" class="lang-btn" type="button" onclick="setLanguage('en')">EN</button>
-
         </div>
-
       </div>
-
     </header>
 
-
-
     <section class="controls-card">
-
       <div class="controls-row">
-
         <select id="coinSelect" aria-label="Select cryptocurrency">
-
           <option value="bitcoin">Bitcoin (BTC)</option>
-
           <option value="ethereum">Ethereum (ETH)</option>
-
           <option value="solana">Solana (SOL)</option>
-
           <option value="binancecoin">BNB (BNB)</option>
-
           <option value="ripple">XRP (XRP)</option>
-
           <option value="cardano">Cardano (ADA)</option>
-
           <option value="dogecoin">Dogecoin (DOGE)</option>
-
           <option value="the-open-network">Toncoin (TON)</option>
-
           <option value="tron">TRON (TRX)</option>
-
           <option value="chainlink">Chainlink (LINK)</option>
-
           <option value="avalanche-2">Avalanche (AVAX)</option>
-
           <option value="polkadot">Polkadot (DOT)</option>
-
           <option value="litecoin">Litecoin (LTC)</option>
-
           <option value="sui">Sui (SUI)</option>
-
           <option value="near">NEAR Protocol (NEAR)</option>
-
           <option value="aptos">Aptos (APT)</option>
-
           <option value="arbitrum">Arbitrum (ARB)</option>
-
           <option value="optimism">Optimism (OP)</option>
-
           <option value="uniswap">Uniswap (UNI)</option>
-
           <option value="pepe">Pepe (PEPE)</option>
-
         </select>
-
         <button id="analyzeBtn" class="btn-primary" type="button" onclick="runFullAnalysis()">تحليل العملة</button>
-
       </div>
-
-
 
       <div class="quick-coins">
-
         <button class="chip active" type="button" data-coin="bitcoin" onclick="pickCoin('bitcoin')">BTC</button>
-
         <button class="chip" type="button" data-coin="ethereum" onclick="pickCoin('ethereum')">ETH</button>
-
         <button class="chip" type="button" data-coin="solana" onclick="pickCoin('solana')">SOL</button>
-
         <button class="chip" type="button" data-coin="ripple" onclick="pickCoin('ripple')">XRP</button>
-
         <button class="chip" type="button" data-coin="binancecoin" onclick="pickCoin('binancecoin')">BNB</button>
-
       </div>
-
     </section>
-
-
 
     <div id="errorBox" class="error-box"></div>
 
-
-
     <div class="meta-strip">
-
       <div>
-
         <span id="dataSourceBadge" class="badge live">LIVE</span>
-
         <span id="latencyBadge" class="badge">Latency: -- ms</span>
-
       </div>
-
       <div id="updatedText">جاهز للتحليل</div>
-
     </div>
 
-
-
     <section class="kpi-grid">
-
       <div class="kpi-card">
-
         <div class="kpi-label" id="lblPrice">السعر الحالي (USD)</div>
-
         <div class="kpi-value" id="valPrice">--</div>
-
       </div>
-
       <div class="kpi-card">
-
         <div class="kpi-label" id="lblChange24h">التغيّر خلال 24 ساعة</div>
-
         <div class="kpi-value" id="valChange24h">--</div>
-
       </div>
-
       <div class="kpi-card">
-
         <div class="kpi-label" id="lblVolume">حجم التداول (24 ساعة)</div>
-
         <div class="kpi-value" id="valVolume">--</div>
-
       </div>
-
       <div class="kpi-card">
-
         <div class="kpi-label" id="lblRisk">مؤشر المخاطر والتقلب</div>
-
         <div class="kpi-value" id="valRisk">-- / 100</div>
-
         <div class="risk-bar-wrap"><div id="riskBar" class="risk-bar"></div></div>
-
       </div>
-
     </section>
 
-
-
     <section class="main-grid">
-
       <div class="panel">
-
         <div class="panel-header">
-
           <div class="panel-title" id="chartTitle">شارت السعر — آخر 7 أيام + مستويات التحليل</div>
-
           <span id="change7dBadge" class="badge">7D: --%</span>
-
         </div>
-
         <div class="chart-box">
-
           <canvas id="priceChart"></canvas>
-
         </div>
-
         <div class="levels-row">
-
           <div class="level-pill">
-
             <span id="lblSupport" style="color: var(--green);">دعم 7 أيام</span>
-
             <strong id="valSupport">--</strong>
-
           </div>
-
           <div class="level-pill">
-
             <span id="lblResistance" style="color: var(--amber);">مقاومة 7 أيام</span>
-
             <strong id="valResistance">--</strong>
-
           </div>
-
           <div class="level-pill">
-
             <span id="lblBullLine" style="color: var(--accent);">الهدف المتفائل (AI)</span>
-
             <strong id="valBullLine">--</strong>
-
           </div>
-
         </div>
-
       </div>
 
-
-
       <div class="panel">
-
         <div class="panel-header">
-
           <div class="panel-title" id="aiTitle">تحليل Gemini بالذكاء الاصطناعي</div>
-
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-
             <span id="trendBadge" class="badge neutral">--</span>
-
             <span id="aiSourceBadge" class="badge gemini">AI</span>
-
           </div>
-
         </div>
-
-
 
         <p id="aiSummary" class="ai-summary">جاري تحميل التحليل الذكي...</p>
 
-
-
         <div class="scenarios-grid">
-
           <div class="scenario-box bear">
-
             <div class="s-label" id="lblBear">سيناريو حذر</div>
-
             <div class="s-price" id="valBear">--</div>
-
           </div>
-
           <div class="scenario-box base">
-
             <div class="s-label" id="lblBase">سيناريو أساسي</div>
-
             <div class="s-price" id="valBase">--</div>
-
           </div>
-
           <div class="scenario-box bull">
-
             <div class="s-label" id="lblBull">سيناريو متفائل</div>
-
             <div class="s-price" id="valBull">--</div>
-
           </div>
-
         </div>
 
-
-
         <div class="factors-title" id="lblFactors">أهم العوامل المؤثرة:</div>
-
         <ul id="factorsList" class="factors-list"></ul>
-
         <div id="timeframeText" class="timeframe-note"></div>
-
       </div>
-
     </section>
-
-
 
     <section class="ib-banner">
-
       <div>
-
         <h2 id="ibHeading">ابدأ التداول بوعي وخطة واضحة</h2>
-
         <p id="ibBody">استخدم التحليل والشارت قبل أي قرار، ولو جاهز تفتح حساب تداول من خلال شريكنا المعتمد تقدر تبدأ مباشرة من هنا.</p>
-
       </div>
-
       <div class="ib-actions">
-
         <a id="ibCtaBtn" class="btn-cta" href="#trade" target="_blank" rel="noopener noreferrer">افتح حساب تداول</a>
-
         <a id="telegramBtn" class="btn-secondary" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">قناة التنبيهات</a>
-
       </div>
-
     </section>
 
-
-
     <footer id="footerDisclaimer">
-
       إخلاء مسؤولية: جميع البيانات والتحليلات وتقديرات الأسعار في هذه المنصة لأغراض تعليمية ومعلوماتية فقط وليست نصيحة استثمارية أو مالية أو ضمانًا لأي أرباح. تداول العملات الرقمية ينطوي على مخاطر عالية.
-
     </footer>
+  </div>
 
-  &lt;/div&gt;
-
-
-
-  &lt;script&gt;
-
+  <script>
     const I18N = {
-
       ar: {
-
-        dir: &#39;rtl&#39;,
-
-        subtitle: &#39;منصة تحليل الكريبتو والمخاطر بالذكاء الاصطناعي&#39;,
-
-        analyzeBtn: &#39;تحليل العملة&#39;,
-
-        analyzing: &#39;جاري التحليل...&#39;,
-
-        ready: &#39;جاهز للتحليل&#39;,
-
-        lblPrice: &#39;السعر الحالي (USD)&#39;,
-
-        lblChange24h: &#39;التغيّر خلال 24 ساعة&#39;,
-
-        lblVolume: &#39;حجم التداول (24 ساعة)&#39;,
-
-        lblRisk: &#39;مؤشر المخاطر والتقلب&#39;,
-
-        chartTitle: &#39;شارت السعر — آخر 7 أيام + مستويات التحليل&#39;,
-
-        lblSupport: &#39;دعم 7 أيام&#39;,
-
-        lblResistance: &#39;مقاومة 7 أيام&#39;,
-
-        lblBullLine: &#39;الهدف المتفائل (AI)&#39;,
-
-        aiTitle: &#39;تحليل Gemini بالذكاء الاصطناعي&#39;,
-
-        lblBear: &#39;سيناريو حذر&#39;,
-
-        lblBase: &#39;سيناريو أساسي&#39;,
-
-        lblBull: &#39;سيناريو متفائل&#39;,
-
-        lblFactors: &#39;أهم العوامل المؤثرة:&#39;,
-
-        timeframePrefix: &#39;الإطار الزمني للتقدير: &#39;,
-
-        ibHeading: &#39;ابدأ التداول بوعي وخطة واضحة&#39;,
-
-        ibBody: &#39;استخدم التحليل والشارت قبل أي قرار، ولو جاهز تفتح حساب تداول من خلال شريكنا المعتمد تقدر تبدأ مباشرة من هنا.&#39;,
-
-        ibBtn: &#39;افتح حساب تداول&#39;,
-
-        ibBtnBroker: (b) =&gt; `افتح حساب على ${b}`,
-
-        ibPendingAlert: &#39;سيتم ربط رابط الوسيط (IB_REFERRAL_URL) من إعدادات Vercel فور استلامه من المدير.&#39;,
-
-        telegramBtn: &#39;قناة التنبيهات (Telegram)&#39;,
-
-        trends: { BULLISH: &#39;اتجاه صاعد&#39;, NEUTRAL: &#39;اتجاه عرضي&#39;, BEARISH: &#39;اتجاه هابط&#39; },
-
-        aiLoading: &#39;جاري جلب التحليل الذكي من Gemini...&#39;,
-
-        aiBadgeLive: &#39;Gemini AI&#39;,
-
-        aiBadgeFallback: &#39;تحليل فني&#39;,
-
-        updated: (t) =&gt; `آخر تحديث: ${t}`,
-
-        disclaimer: &#39;إخلاء مسؤولية: جميع البيانات والتحليلات وتقديرات الأسعار في هذه المنصة لأغراض تعليمية ومعلوماتية فقط وليست نصيحة استثمارية أو مالية أو ضمانًا لأي أرباح. تداول العملات الرقمية ينطوي على مخاطر عالية.&#39;,
-
-        legendPrice: &#39;السعر (7 أيام)&#39;,
-
-        legendSupport: &#39;الدعم&#39;,
-
-        legendResistance: &#39;المقاومة&#39;,
-
-        legendTarget: &#39;هدف متفائل (AI)&#39;
-
+        dir: 'rtl',
+        subtitle: 'منصة تحليل الكريبتو والمخاطر بالذكاء الاصطناعي',
+        analyzeBtn: 'تحليل العملة',
+        analyzing: 'جاري التحليل...',
+        ready: 'جاهز للتحليل',
+        lblPrice: 'السعر الحالي (USD)',
+        lblChange24h: 'التغيّر خلال 24 ساعة',
+        lblVolume: 'حجم التداول (24 ساعة)',
+        lblRisk: 'مؤشر المخاطر والتقلب',
+        chartTitle: 'شارت السعر — آخر 7 أيام + مستويات التحليل',
+        lblSupport: 'دعم 7 أيام',
+        lblResistance: 'مقاومة 7 أيام',
+        lblBullLine: 'الهدف المتفائل (AI)',
+        aiTitle: 'تحليل Gemini بالذكاء الاصطناعي',
+        lblBear: 'سيناريو حذر',
+        lblBase: 'سيناريو أساسي',
+        lblBull: 'سيناريو متفائل',
+        lblFactors: 'أهم العوامل المؤثرة:',
+        timeframePrefix: 'الإطار الزمني للتقدير: ',
+        ibHeading: 'ابدأ التداول بوعي وخطة واضحة',
+        ibBody: 'استخدم التحليل والشارت قبل أي قرار، ولو جاهز تفتح حساب تداول من خلال شريكنا المعتمد تقدر تبدأ مباشرة من هنا.',
+        ibBtn: 'افتح حساب تداول',
+        ibBtnBroker: (b) => `افتح حساب على ${b}`,
+        ibPendingAlert: 'سيتم ربط رابط الوسيط (IB_REFERRAL_URL) من إعدادات Vercel فور استلامه من المدير.',
+        telegramBtn: 'قناة التنبيهات (Telegram)',
+        trends: { BULLISH: 'اتجاه صاعد', NEUTRAL: 'اتجاه عرضي', BEARISH: 'اتجاه هابط' },
+        aiLoading: 'جاري جلب التحليل الذكي من Gemini...',
+        aiBadgeLive: 'Gemini AI',
+        aiBadgeFallback: 'تحليل فني',
+        updated: (t) => `آخر تحديث: ${t}`,
+        disclaimer: 'إخلاء مسؤولية: جميع البيانات والتحليلات وتقديرات الأسعار في هذه المنصة لأغراض تعليمية ومعلوماتية فقط وليست نصيحة استثمارية أو مالية أو ضمانًا لأي أرباح. تداول العملات الرقمية ينطوي على مخاطر عالية.',
+        legendPrice: 'السعر (7 أيام)',
+        legendSupport: 'الدعم',
+        legendResistance: 'المقاومة',
+        legendTarget: 'هدف متفائل (AI)'
       },
-
       en: {
-
-        dir: &#39;ltr&#39;,
-
-        subtitle: &#39;AI-Powered Crypto Risk, Chart &amp; Scenario Analytics&#39;,
-
-        analyzeBtn: &#39;Analyze Coin&#39;,
-
-        analyzing: &#39;Analyzing...&#39;,
-
-        ready: &#39;Ready to analyze&#39;,
-
-        lblPrice: &#39;Current Price (USD)&#39;,
-
-        lblChange24h: &#39;24h Change&#39;,
-
-        lblVolume: &#39;24h Volume&#39;,
-
-        lblRisk: &#39;Volatility &amp; Risk Score&#39;,
-
-        chartTitle: &#39;7-Day Price Chart &amp; AI Key Levels&#39;,
-
-        lblSupport: &#39;7D Support&#39;,
-
-        lblResistance: &#39;7D Resistance&#39;,
-
-        lblBullLine: &#39;AI Bullish Target&#39;,
-
-        aiTitle: &#39;Gemini AI Market Analysis&#39;,
-
-        lblBear: &#39;Bearish Case&#39;,
-
-        lblBase: &#39;Base Case&#39;,
-
-        lblBull: &#39;Bullish Case&#39;,
-
-        lblFactors: &#39;Key Factors:&#39;,
-
-        timeframePrefix: &#39;Scenario Horizon: &#39;,
-
-        ibHeading: &#39;Trade With Data, Not Guesswork&#39;,
-
-        ibBody: &#39;Review live risk scores, 7-day support/resistance, and AI scenarios before placing any trade. Ready to start with our partner broker?&#39;,
-
-        ibBtn: &#39;Open Trading Account&#39;,
-
-        ibBtnBroker: (b) =&gt; `Trade on ${b}`,
-
-        ibPendingAlert: &#39;Link your partner referral URL by setting IB_REFERRAL_URL in Vercel Environment Variables.&#39;,
-
-        telegramBtn: &#39;Alerts Channel (Telegram)&#39;,
-
-        trends: { BULLISH: &#39;Bullish&#39;, NEUTRAL: &#39;Neutral&#39;, BEARISH: &#39;Bearish&#39; },
-
-        aiLoading: &#39;Generating real-time Gemini analysis...&#39;,
-
-        aiBadgeLive: &#39;Gemini AI&#39;,
-
-        aiBadgeFallback: &#39;Technical Snapshot&#39;,
-
-        updated: (t) =&gt; `Updated: ${t}`,
-
-        disclaimer: &#39;Disclaimer: All data, charts, AI commentary, and scenario price targets on this platform are for educational and informational purposes only — not financial advice or guaranteed returns. Crypto trading carries high risk.&#39;,
-
-        legendPrice: &#39;Price (7D)&#39;,
-
-        legendSupport: &#39;Support&#39;,
-
-        legendResistance: &#39;Resistance&#39;,
-
-        legendTarget: &#39;AI Bullish Target&#39;
-
+        dir: 'ltr',
+        subtitle: 'AI-Powered Crypto Risk, Chart & Scenario Analytics',
+        analyzeBtn: 'Analyze Coin',
+        analyzing: 'Analyzing...',
+        ready: 'Ready to analyze',
+        lblPrice: 'Current Price (USD)',
+        lblChange24h: '24h Change',
+        lblVolume: '24h Volume',
+        lblRisk: 'Volatility & Risk Score',
+        chartTitle: '7-Day Price Chart & AI Key Levels',
+        lblSupport: '7D Support',
+        lblResistance: '7D Resistance',
+        lblBullLine: 'AI Bullish Target',
+        aiTitle: 'Gemini AI Market Analysis',
+        lblBear: 'Bearish Case',
+        lblBase: 'Base Case',
+        lblBull: 'Bullish Case',
+        lblFactors: 'Key Factors:',
+        timeframePrefix: 'Scenario Horizon: ',
+        ibHeading: 'Trade With Data, Not Guesswork',
+        ibBody: 'Review live risk scores, 7-day support/resistance, and AI scenarios before placing any trade. Ready to start with our partner broker?',
+        ibBtn: 'Open Trading Account',
+        ibBtnBroker: (b) => `Trade on ${b}`,
+        ibPendingAlert: 'Link your partner referral URL by setting IB_REFERRAL_URL in Vercel Environment Variables.',
+        telegramBtn: 'Alerts Channel (Telegram)',
+        trends: { BULLISH: 'Bullish', NEUTRAL: 'Neutral', BEARISH: 'Bearish' },
+        aiLoading: 'Generating real-time Gemini analysis...',
+        aiBadgeLive: 'Gemini AI',
+        aiBadgeFallback: 'Technical Snapshot',
+        updated: (t) => `Updated: ${t}`,
+        disclaimer: 'Disclaimer: All data, charts, AI commentary, and scenario price targets on this platform are for educational and informational purposes only — not financial advice or guaranteed returns. Crypto trading carries high risk.',
+        legendPrice: 'Price (7D)',
+        legendSupport: 'Support',
+        legendResistance: 'Resistance',
+        legendTarget: 'AI Bullish Target'
       }
-
     };
 
-
-
-    let currentLang = &#39;ar&#39;;
-
+    let currentLang = 'ar';
     let priceChart = null;
-
-    let publicConfig = { ib_url: &#39;&#39;, ib_broker_name: &#39;&#39;, telegram_url: &#39;&#39; };
-
+    let publicConfig = { ib_url: '', ib_broker_name: '', telegram_url: '' };
     let lastChartData = null;
-
     let lastAiData = null;
 
-
-
     function fmtUsd(val) {
-
-      if (val === null || val === undefined || isNaN(val)) return &#39;--&#39;;
-
+      if (val === null || val === undefined || isNaN(val)) return '--';
       const n = Number(val);
-
-      if (n &lt; 0.01) return &#39;$&#39; + n.toFixed(6);
-
-      if (n &lt; 1) return &#39;$&#39; + n.toFixed(4);
-
-      return &#39;$&#39; + n.toLocaleString(&#39;en-US&#39;, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
+      if (n < 0.01) return '$' + n.toFixed(6);
+      if (n < 1) return '$' + n.toFixed(4);
+      return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
-
-
 
     function fmtVol(val) {
-
       const n = Number(val || 0);
-
-      if (n &gt;= 1e9) return &#39;$&#39; + (n / 1e9).toFixed(2) + &#39;B&#39;;
-
-      if (n &gt;= 1e6) return &#39;$&#39; + (n / 1e6).toFixed(2) + &#39;M&#39;;
-
+      if (n >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B';
+      if (n >= 1e6) return '$' + (n / 1e6).toFixed(2) + 'M';
       return fmtUsd(n);
-
     }
-
-
 
     function applyLanguageStrings() {
-
       const t = I18N[currentLang];
-
       document.documentElement.lang = currentLang;
-
       document.documentElement.dir = t.dir;
+      document.getElementById('btnAr').classList.toggle('active', currentLang === 'ar');
+      document.getElementById('btnEn').classList.toggle('active', currentLang === 'en');
 
-      document.getElementById(&#39;btnAr&#39;).classList.toggle(&#39;active&#39;, currentLang === &#39;ar&#39;);
+      document.getElementById('subtitle').textContent = t.subtitle;
+      document.getElementById('analyzeBtn').textContent = t.analyzeBtn;
+      document.getElementById('lblPrice').textContent = t.lblPrice;
+      document.getElementById('lblChange24h').textContent = t.lblChange24h;
+      document.getElementById('lblVolume').textContent = t.lblVolume;
+      document.getElementById('lblRisk').textContent = t.lblRisk;
+      document.getElementById('chartTitle').textContent = t.chartTitle;
+      document.getElementById('lblSupport').textContent = t.lblSupport;
+      document.getElementById('lblResistance').textContent = t.lblResistance;
+      document.getElementById('lblBullLine').textContent = t.lblBullLine;
+      document.getElementById('aiTitle').textContent = t.aiTitle;
+      document.getElementById('lblBear').textContent = t.lblBear;
+      document.getElementById('lblBase').textContent = t.lblBase;
+      document.getElementById('lblBull').textContent = t.lblBull;
+      document.getElementById('lblFactors').textContent = t.lblFactors;
+      document.getElementById('ibHeading').textContent = t.ibHeading;
+      document.getElementById('ibBody').textContent = t.ibBody;
+      document.getElementById('footerDisclaimer').textContent = t.disclaimer;
 
-      document.getElementById(&#39;btnEn&#39;).classList.toggle(&#39;active&#39;, currentLang === &#39;en&#39;);
-
-
-
-      document.getElementById(&#39;subtitle&#39;).textContent = t.subtitle;
-
-      document.getElementById(&#39;analyzeBtn&#39;).textContent = t.analyzeBtn;
-
-      document.getElementById(&#39;lblPrice&#39;).textContent = t.lblPrice;
-
-      document.getElementById(&#39;lblChange24h&#39;).textContent = t.lblChange24h;
-
-      document.getElementById(&#39;lblVolume&#39;).textContent = t.lblVolume;
-
-      document.getElementById(&#39;lblRisk&#39;).textContent = t.lblRisk;
-
-      document.getElementById(&#39;chartTitle&#39;).textContent = t.chartTitle;
-
-      document.getElementById(&#39;lblSupport&#39;).textContent = t.lblSupport;
-
-      document.getElementById(&#39;lblResistance&#39;).textContent = t.lblResistance;
-
-      document.getElementById(&#39;lblBullLine&#39;).textContent = t.lblBullLine;
-
-      document.getElementById(&#39;aiTitle&#39;).textContent = t.aiTitle;
-
-      document.getElementById(&#39;lblBear&#39;).textContent = t.lblBear;
-
-      document.getElementById(&#39;lblBase&#39;).textContent = t.lblBase;
-
-      document.getElementById(&#39;lblBull&#39;).textContent = t.lblBull;
-
-      document.getElementById(&#39;lblFactors&#39;).textContent = t.lblFactors;
-
-      document.getElementById(&#39;ibHeading&#39;).textContent = t.ibHeading;
-
-      document.getElementById(&#39;ibBody&#39;).textContent = t.ibBody;
-
-      document.getElementById(&#39;footerDisclaimer&#39;).textContent = t.disclaimer;
-
-
-
-      const ibBtn = document.getElementById(&#39;ibCtaBtn&#39;);
-
+      const ibBtn = document.getElementById('ibCtaBtn');
       ibBtn.textContent = publicConfig.ib_broker_name ? t.ibBtnBroker(publicConfig.ib_broker_name) : t.ibBtn;
 
-
-
-      const tgBtn = document.getElementById(&#39;telegramBtn&#39;);
-
+      const tgBtn = document.getElementById('telegramBtn');
       tgBtn.textContent = t.telegramBtn;
-
     }
-
-
 
     function setLanguage(lang) {
-
       if (currentLang === lang) return;
-
       currentLang = lang;
-
       applyLanguageStrings();
-
       runFullAnalysis();
-
     }
-
-
 
     function pickCoin(coinId) {
-
-      document.getElementById(&#39;coinSelect&#39;).value = coinId;
-
-      document.querySelectorAll(&#39;.chip&#39;).forEach(ch =&gt; {
-
-        ch.classList.toggle(&#39;active&#39;, ch.dataset.coin === coinId);
-
+      document.getElementById('coinSelect').value = coinId;
+      document.querySelectorAll('.chip').forEach(ch => {
+        ch.classList.toggle('active', ch.dataset.coin === coinId);
       });
-
       runFullAnalysis();
-
     }
-
-
 
     async function loadConfig() {
-
       try {
-
-        const res = await fetch(&#39;/config&#39;);
-
+        const res = await fetch('/config');
         if (!res.ok) return;
-
         publicConfig = await res.json();
-
-        const ibBtn = document.getElementById(&#39;ibCtaBtn&#39;);
-
+        const ibBtn = document.getElementById('ibCtaBtn');
         if (publicConfig.ib_url) {
-
           ibBtn.href = publicConfig.ib_url;
-
           ibBtn.onclick = null;
-
         } else {
-
-          ibBtn.href = &#39;#&#39;;
-
-          ibBtn.onclick = (e) =&gt; {
-
+          ibBtn.href = '#';
+          ibBtn.onclick = (e) => {
             e.preventDefault();
-
             alert(I18N[currentLang].ibPendingAlert);
-
           };
-
         }
-
-        const tgBtn = document.getElementById(&#39;telegramBtn&#39;);
-
+        const tgBtn = document.getElementById('telegramBtn');
         if (publicConfig.telegram_url) {
-
           tgBtn.href = publicConfig.telegram_url;
-
-          tgBtn.style.display = &#39;inline-flex&#39;;
-
+          tgBtn.style.display = 'inline-flex';
         }
-
         applyLanguageStrings();
-
       } catch (_) {}
-
     }
-
-
 
     function renderChart(chartData, aiData) {
-
       if (!chartData || !chartData.points || !chartData.points.length) return;
-
       const t = I18N[currentLang];
-
-      const labels = chartData.points.map(pt =&gt; {
-
+      const labels = chartData.points.map(pt => {
         const d = new Date(pt.ts);
-
-        return d.toLocaleDateString(currentLang === &#39;ar&#39; ? &#39;ar-EG&#39; : &#39;en-US&#39;, { month: &#39;short&#39;, day: &#39;numeric&#39; });
-
+        return d.toLocaleDateString(currentLang === 'ar' ? 'ar-EG' : 'en-US', { month: 'short', day: 'numeric' });
       });
-
-      const prices = chartData.points.map(pt =&gt; pt.price);
-
-      const supportLine = labels.map(() =&gt; chartData.support_7d);
-
-      const resistanceLine = labels.map(() =&gt; chartData.resistance_7d);
-
-
+      const prices = chartData.points.map(pt => pt.price);
+      const supportLine = labels.map(() => chartData.support_7d);
+      const resistanceLine = labels.map(() => chartData.resistance_7d);
 
       const datasets = [
-
         {
-
           label: t.legendPrice,
-
           data: prices,
-
-          borderColor: &#39;#38bdf8&#39;,
-
-          backgroundColor: &#39;rgba(56, 189, 248, 0.14)&#39;,
-
+          borderColor: '#38bdf8',
+          backgroundColor: 'rgba(56, 189, 248, 0.14)',
           borderWidth: 2.5,
-
           fill: true,
-
           tension: 0.3,
-
           pointRadius: 0,
-
           pointHoverRadius: 5,
-
         },
-
         {
-
           label: t.legendSupport,
-
           data: supportLine,
-
-          borderColor: &#39;#10b981&#39;,
-
+          borderColor: '#10b981',
           borderWidth: 1.5,
-
           borderDash: [6, 5],
-
           pointRadius: 0,
-
           fill: false,
-
         },
-
         {
-
           label: t.legendResistance,
-
           data: resistanceLine,
-
-          borderColor: &#39;#f59e0b&#39;,
-
+          borderColor: '#f59e0b',
           borderWidth: 1.5,
-
           borderDash: [6, 5],
-
           pointRadius: 0,
-
           fill: false,
-
         }
-
       ];
 
-
-
-      if (aiData &amp;&amp; aiData.bullish_target) {
-
+      if (aiData && aiData.bullish_target) {
         datasets.push({
-
           label: t.legendTarget,
-
-          data: labels.map(() =&gt; aiData.bullish_target),
-
-          borderColor: &#39;#a78bfa&#39;,
-
+          data: labels.map(() => aiData.bullish_target),
+          borderColor: '#a78bfa',
           borderWidth: 1.5,
-
           borderDash: [3, 4],
-
           pointRadius: 0,
-
           fill: false,
-
         });
-
       }
-
-
 
       if (priceChart) priceChart.destroy();
-
-      const ctx = document.getElementById(&#39;priceChart&#39;).getContext(&#39;2d&#39;);
-
+      const ctx = document.getElementById('priceChart').getContext('2d');
       priceChart = new Chart(ctx, {
-
-        type: &#39;line&#39;,
-
+        type: 'line',
         data: { labels, datasets },
-
         options: {
-
           responsive: true,
-
           maintainAspectRatio: false,
-
-          interaction: { mode: &#39;index&#39;, intersect: false },
-
+          interaction: { mode: 'index', intersect: false },
           plugins: {
-
             legend: {
-
-              labels: { color: &#39;#cbd5e1&#39;, boxWidth: 14, font: { size: 11 } }
-
+              labels: { color: '#cbd5e1', boxWidth: 14, font: { size: 11 } }
             },
-
             tooltip: {
-
-              backgroundColor: &#39;rgba(15, 23, 42, 0.95)&#39;,
-
-              titleColor: &#39;#f8fafc&#39;,
-
-              bodyColor: &#39;#e2e8f0&#39;,
-
-              borderColor: &#39;rgba(148, 163, 184, 0.25)&#39;,
-
+              backgroundColor: 'rgba(15, 23, 42, 0.95)',
+              titleColor: '#f8fafc',
+              bodyColor: '#e2e8f0',
+              borderColor: 'rgba(148, 163, 184, 0.25)',
               borderWidth: 1,
-
               callbacks: {
-
-                label: (ctx) =&gt; `${ctx.dataset.label}: ${fmtUsd(ctx.parsed.y)}`
-
+                label: (ctx) => `${ctx.dataset.label}: ${fmtUsd(ctx.parsed.y)}`
               }
-
             }
-
           },
-
           scales: {
-
             x: {
-
-              ticks: { color: &#39;#94a3b8&#39;, maxTicksLimit: 7, font: { size: 11 } },
-
-              grid: { color: &#39;rgba(148, 163, 184, 0.08)&#39; }
-
+              ticks: { color: '#94a3b8', maxTicksLimit: 7, font: { size: 11 } },
+              grid: { color: 'rgba(148, 163, 184, 0.08)' }
             },
-
             y: {
-
               ticks: {
-
-                color: &#39;#94a3b8&#39;,
-
+                color: '#94a3b8',
                 font: { size: 11 },
-
-                callback: (v) =&gt; fmtUsd(v)
-
+                callback: (v) => fmtUsd(v)
               },
-
-              grid: { color: &#39;rgba(148, 163, 184, 0.08)&#39; }
-
+              grid: { color: 'rgba(148, 163, 184, 0.08)' }
             }
-
           }
-
         }
-
       });
-
     }
-
-
 
     async function runFullAnalysis() {
-
       const t = I18N[currentLang];
+      const coin = document.getElementById('coinSelect').value;
+      const btn = document.getElementById('analyzeBtn');
+      const errBox = document.getElementById('errorBox');
 
-      const coin = document.getElementById(&#39;coinSelect&#39;).value;
-
-      const btn = document.getElementById(&#39;analyzeBtn&#39;);
-
-      const errBox = document.getElementById(&#39;errorBox&#39;);
-
-
-
-      document.querySelectorAll(&#39;.chip&#39;).forEach(ch =&gt; {
-
-        ch.classList.toggle(&#39;active&#39;, ch.dataset.coin === coin);
-
+      document.querySelectorAll('.chip').forEach(ch => {
+        ch.classList.toggle('active', ch.dataset.coin === coin);
       });
 
-
-
-      errBox.style.display = &#39;none&#39;;
-
+      errBox.style.display = 'none';
       btn.disabled = true;
-
       btn.textContent = t.analyzing;
-
-      document.getElementById(&#39;aiSummary&#39;).textContent = t.aiLoading;
-
-
+      document.getElementById('aiSummary').textContent = t.aiLoading;
 
       try {
-
         const [metricsRes, chartRes] = await Promise.all([
-
           fetch(`/analyze/${coin}`),
-
           fetch(`/chart/${coin}?days=7`)
-
         ]);
 
-
-
         if (!metricsRes.ok) {
-
-          const d = await metricsRes.json().catch(() =&gt; ({}));
-
-          throw new Error(d.detail || &#39;Failed to load live coin metrics.&#39;);
-
+          const d = await metricsRes.json().catch(() => ({}));
+          throw new Error(d.detail || 'Failed to load live coin metrics.');
         }
-
-
 
         const metrics = await metricsRes.json();
-
         const chartData = chartRes.ok ? await chartRes.json() : null;
-
         lastChartData = chartData;
 
-
-
-        document.getElementById(&#39;valPrice&#39;).textContent = fmtUsd(metrics.price_usd);
-
+        document.getElementById('valPrice').textContent = fmtUsd(metrics.price_usd);
         const ch = Number(metrics.change_24h_pct || 0);
+        const chEl = document.getElementById('valChange24h');
+        chEl.textContent = `${ch >= 0 ? '+' : ''}${ch.toFixed(2)}%`;
+        chEl.style.color = ch >= 0 ? 'var(--green)' : 'var(--red)';
 
-        const chEl = document.getElementById(&#39;valChange24h&#39;);
-
-        chEl.textContent = `${ch &gt;= 0 ? &#39;+&#39; : &#39;&#39;}${ch.toFixed(2)}%`;
-
-        chEl.style.color = ch &gt;= 0 ? &#39;var(--green)&#39; : &#39;var(--red)&#39;;
-
-
-
-        document.getElementById(&#39;valVolume&#39;).textContent = fmtVol(metrics.volume_24h_usd);
-
+        document.getElementById('valVolume').textContent = fmtVol(metrics.volume_24h_usd);
         const score = Number(metrics.risk_score || 0);
-
-        document.getElementById(&#39;valRisk&#39;).textContent = `${score} / 100`;
-
-        const bar = document.getElementById(&#39;riskBar&#39;);
-
+        document.getElementById('valRisk').textContent = `${score} / 100`;
+        const bar = document.getElementById('riskBar');
         bar.style.width = `${Math.min(100, Math.max(0, score))}%`;
+        bar.style.background = score >= 70 ? 'var(--red)' : (score >= 40 ? 'var(--amber)' : 'var(--green)');
 
-        bar.style.background = score &gt;= 70 ? &#39;var(--red)&#39; : (score &gt;= 40 ? &#39;var(--amber)&#39; : &#39;var(--green)&#39;);
-
-
-
-        const srcBadge = document.getElementById(&#39;dataSourceBadge&#39;);
-
-        srcBadge.textContent = metrics.cached ? &#39;CACHE&#39; : &#39;LIVE&#39;;
-
-        srcBadge.className = `badge ${metrics.cached ? &#39;cache&#39; : &#39;live&#39;}`;
-
-        document.getElementById(&#39;latencyBadge&#39;).textContent = `Latency: ${metrics.latency_ms} ms`;
-
-        document.getElementById(&#39;updatedText&#39;).textContent = t.updated(new Date().toLocaleTimeString());
-
-
+        const srcBadge = document.getElementById('dataSourceBadge');
+        srcBadge.textContent = metrics.cached ? 'CACHE' : 'LIVE';
+        srcBadge.className = `badge ${metrics.cached ? 'cache' : 'live'}`;
+        document.getElementById('latencyBadge').textContent = `Latency: ${metrics.latency_ms} ms`;
+        document.getElementById('updatedText').textContent = t.updated(new Date().toLocaleTimeString());
 
         if (chartData) {
-
           const ch7 = Number(chartData.change_7d_pct || 0);
-
-          const b7 = document.getElementById(&#39;change7dBadge&#39;);
-
-          b7.textContent = `7D: ${ch7 &gt;= 0 ? &#39;+&#39; : &#39;&#39;}${ch7.toFixed(2)}%`;
-
-          b7.className = `badge ${ch7 &gt;= 0 ? &#39;bullish&#39; : &#39;bearish&#39;}`;
-
-          document.getElementById(&#39;valSupport&#39;).textContent = fmtUsd(chartData.support_7d);
-
-          document.getElementById(&#39;valResistance&#39;).textContent = fmtUsd(chartData.resistance_7d);
-
+          const b7 = document.getElementById('change7dBadge');
+          b7.textContent = `7D: ${ch7 >= 0 ? '+' : ''}${ch7.toFixed(2)}%`;
+          b7.className = `badge ${ch7 >= 0 ? 'bullish' : 'bearish'}`;
+          document.getElementById('valSupport').textContent = fmtUsd(chartData.support_7d);
+          document.getElementById('valResistance').textContent = fmtUsd(chartData.resistance_7d);
           renderChart(chartData, null);
-
         }
-
-
 
         // Load Gemini AI analysis asynchronously
-
         const aiRes = await fetch(`/ai-analysis/${coin}?lang=${currentLang}`);
-
         if (aiRes.ok) {
-
           const ai = await aiRes.json();
-
           lastAiData = ai;
 
-
-
-          const trendBadge = document.getElementById(&#39;trendBadge&#39;);
-
-          const trKey = ai.trend || &#39;NEUTRAL&#39;;
-
+          const trendBadge = document.getElementById('trendBadge');
+          const trKey = ai.trend || 'NEUTRAL';
           trendBadge.textContent = t.trends[trKey] || trKey;
-
           trendBadge.className = `badge ${trKey.toLowerCase()}`;
 
+          const aiBadge = document.getElementById('aiSourceBadge');
+          aiBadge.textContent = ai.source === 'gemini' ? t.aiBadgeLive : t.aiBadgeFallback;
 
+          document.getElementById('aiSummary').textContent = ai.summary || '';
+          document.getElementById('valBear').textContent = fmtUsd(ai.bearish_target);
+          document.getElementById('valBase').textContent = fmtUsd(ai.base_target);
+          document.getElementById('valBull').textContent = fmtUsd(ai.bullish_target);
+          document.getElementById('valBullLine').textContent = fmtUsd(ai.bullish_target);
 
-          const aiBadge = document.getElementById(&#39;aiSourceBadge&#39;);
-
-          aiBadge.textContent = ai.source === &#39;gemini&#39; ? t.aiBadgeLive : t.aiBadgeFallback;
-
-
-
-          document.getElementById(&#39;aiSummary&#39;).textContent = ai.summary || &#39;&#39;;
-
-          document.getElementById(&#39;valBear&#39;).textContent = fmtUsd(ai.bearish_target);
-
-          document.getElementById(&#39;valBase&#39;).textContent = fmtUsd(ai.base_target);
-
-          document.getElementById(&#39;valBull&#39;).textContent = fmtUsd(ai.bullish_target);
-
-          document.getElementById(&#39;valBullLine&#39;).textContent = fmtUsd(ai.bullish_target);
-
-
-
-          const ul = document.getElementById(&#39;factorsList&#39;);
-
-          ul.innerHTML = &#39;&#39;;
-
-          (ai.key_factors || []).forEach(f =&gt; {
-
-            const li = document.createElement(&#39;li&#39;);
-
+          const ul = document.getElementById('factorsList');
+          ul.innerHTML = '';
+          (ai.key_factors || []).forEach(f => {
+            const li = document.createElement('li');
             li.textContent = f;
-
             ul.appendChild(li);
-
           });
 
-
-
-          document.getElementById(&#39;timeframeText&#39;).textContent = `${t.timeframePrefix}${ai.timeframe || &#39;&#39;}`;
-
+          document.getElementById('timeframeText').textContent = `${t.timeframePrefix}${ai.timeframe || ''}`;
           if (lastChartData) renderChart(lastChartData, lastAiData);
-
         }
-
       } catch (err) {
-
-        errBox.textContent = err.message || &#39;Unexpected error.&#39;;
-
-        errBox.style.display = &#39;block&#39;;
-
+        errBox.textContent = err.message || 'Unexpected error.';
+        errBox.style.display = 'block';
       } finally {
-
         btn.disabled = false;
-
         btn.textContent = t.analyzeBtn;
-
       }
-
     }
 
-
-
-    document.getElementById(&#39;coinSelect&#39;).addEventListener(&#39;change&#39;, runFullAnalysis);
-
+    document.getElementById('coinSelect').addEventListener('change', runFullAnalysis);
     loadConfig();
-
     applyLanguageStrings();
-
     runFullAnalysis();
-
-  &lt;/script&gt;
-
-&lt;/body&gt;
-
-&lt;/html&gt;
-
+  </script>
+</body>
+</html>
