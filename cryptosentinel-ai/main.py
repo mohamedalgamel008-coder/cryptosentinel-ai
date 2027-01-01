@@ -218,7 +218,7 @@ Latest market news headlines:
 Rules:
 - Write all text in {language_name}.
 - Explicitly mention how the news headlines could influence the price.
-- Never promise guaranteed returns. Frame targets strictly as technical scenarios.
+- Never promise guaranteed returns, never issue buy/sell recommendations or financial advice, and never promote, name, or recommend any broker, exchange, trading platform, or referral link. Frame all targets strictly as educational technical scenarios.
 - Keep summary to 2-3 crisp sentences.
 - JSON schema:
 {{
@@ -359,9 +359,7 @@ async def market_news(market: str, lang: str = Query(default="ar", pattern="^(ar
 async def public_config():
     return {
         "has_gemini": bool(os.getenv("GEMINI_API_KEY", "").strip()),
-        "ib_url": os.getenv("IB_REFERRAL_URL", "").strip(),
-        "ib_broker_name": os.getenv("IB_BROKER_NAME", "").strip(),
-        "telegram_url": os.getenv("TELEGRAM_URL", "").strip(),
+        "mode": "educational_readonly",
     }
 
 
@@ -645,7 +643,7 @@ async def ask_ai_about_chart(payload: AskAiRequest):
             f"{m.get('role','user')}: {m.get('text','')}" for m in (payload.history or [])[-6:]
         )
         prompt = f"""
-You are MarketSentinel AI — a sharp, conversational, bilingual (Arabic & English) financial & site-control agent embedded inside a live trading dashboard.
+You are MarketSentinel AI — a sharp, conversational, bilingual (Arabic & English) educational market-analytics & site-control assistant embedded inside a read-only analytics dashboard. IMPORTANT: Never give financial advice, buy/sell commands, or guaranteed return claims, and never promote or suggest any broker, exchange, trading platform, or referral link.
 You can answer ANY question freely AND trigger website actions when asked!
 
 Current live dashboard state:
