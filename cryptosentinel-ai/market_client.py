@@ -440,19 +440,23 @@ async def fetch_coin_chart(asset_id: str, timeframe: str = "1d") -> Dict[str, An
             highs = q.get("high") or []
             lows = q.get("low") or []
             closes = q.get("close") or []
+            vols = q.get("volume") or []
+            if len(vols) < len(timestamps):
+                vols = list(vols) + [0] * (len(timestamps) - len(vols))
 
             raw_pts = []
-            for ts, o, h, l, c in zip(timestamps, opens, highs, lows, closes):
+            for ts, o, h, l, c, v in zip(timestamps, opens, highs, lows, closes, vols):
                 if None in (ts, c) or float(c) <= 0:
                     continue
                 cf = float(c)
                 of = float(o) if o is not None and float(o) > 0 else cf
                 hf = float(h) if h is not None and float(h) > 0 else max(of, cf)
                 lf = float(l) if l is not None and float(l) > 0 else min(of, cf)
-                raw_pts.append((int(ts) * 1000, of, hf, lf, cf))
+                vf = float(v) if v is not None and float(v) >= 0 else 0.0
+                raw_pts.append((int(ts) * 1000, of, hf, lf, cf, vf))
 
             if len(raw_pts) >= 2:
-                step = max(1, len(raw_pts) // 85)
+                step = max(1, len(raw_pts) // 110)
                 sampled = []
                 for i in range(0, len(raw_pts), step):
                     chunk = raw_pts[i : i + step]
@@ -463,6 +467,7 @@ async def fetch_coin_chart(asset_id: str, timeframe: str = "1d") -> Dict[str, An
                             max(x[2] for x in chunk),
                             min(x[3] for x in chunk),
                             chunk[-1][4],
+                            sum(x[5] for x in chunk),
                         )
                     )
 
@@ -488,8 +493,9 @@ async def fetch_coin_chart(asset_id: str, timeframe: str = "1d") -> Dict[str, An
                             "low": _round_price(l, ref),
                             "close": _round_price(c, ref),
                             "price": _round_price(c, ref),
+                            "volume": round(float(v), 2),
                         }
-                        for ts, o, h, l, c in sampled
+                        for ts, o, h, l, c, v in sampled
                     ],
                     "support": sup,
                     "resistance": res_lvl,

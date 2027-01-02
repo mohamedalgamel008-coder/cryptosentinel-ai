@@ -13,9 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
   <style>
     :root, html[data-theme="dark"] {
       --bg: #050506;
@@ -456,10 +454,79 @@
     .legend-line.target { border-top-color: var(--target); border-top-style: dotted; border-top-width: 3px; }
 
     .chart-box {
-      position: relative; height: 350px; width: 100%;
+      position: relative; height: 380px; width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
       transition: height var(--expand-duration) var(--ease);
       cursor: crosshair;
     }
+    #tvChartHost { width: 100%; height: 100%; }
+    .tv-live-badge {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      z-index: 6;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(13, 14, 17, 0.72);
+      border: 1px solid rgba(255,255,255,0.08);
+      backdrop-filter: blur(8px);
+      font-size: 0.76rem;
+      font-weight: 700;
+      direction: ltr;
+      pointer-events: none;
+      transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+    html[data-theme="light"] .tv-live-badge {
+      background: rgba(255, 255, 255, 0.86);
+      border-color: rgba(15,23,42,0.1);
+    }
+    .tv-live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #089981;
+      box-shadow: 0 0 0 0 rgba(8, 153, 129, 0.7);
+      animation: tvPulse 1.6s infinite;
+    }
+    .tv-live-dot.down { background: #f23645; box-shadow: 0 0 0 0 rgba(242, 54, 69, 0.7); }
+    .tv-live-dot.poll { background: #38bdf8; box-shadow: none; animation: none; }
+    @keyframes tvPulse {
+      0% { box-shadow: 0 0 0 0 rgba(8, 153, 129, 0.65); }
+      70% { box-shadow: 0 0 0 7px rgba(8, 153, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(8, 153, 129, 0); }
+    }
+    .tv-live-price { color: var(--text); font-variant-numeric: tabular-nums; }
+    .tv-live-chg { font-variant-numeric: tabular-nums; }
+    .tv-live-chg.up { color: #089981; }
+    .tv-live-chg.down { color: #f23645; }
+    .tv-reset-fab {
+      position: absolute;
+      bottom: 34px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 6;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(20, 22, 27, 0.82);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      opacity: 0.72;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    html[data-theme="light"] .tv-reset-fab { background: rgba(255,255,255,0.9); }
+    .tv-reset-fab:hover { opacity: 1; transform: translateX(-50%) scale(1.08); }
+    .price-flash-up { color: #089981 !important; transition: color 0.12s ease; }
+    .price-flash-down { color: #f23645 !important; transition: color 0.12s ease; }
     .workspace.expanded .chart-box { height: 510px; }
 
     .levels-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
@@ -867,13 +934,13 @@
           </div>
           <div class="dd-wrap" id="typeDropdown">
             <button class="dd-trigger" type="button" onclick="toggleMenuDropdown('typeDropdown')">
-              <span id="typeCurrentLabel">مساحة</span>
+              <span id="typeCurrentLabel">شموع</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
             </button>
             <div class="dd-menu" id="typeGroup">
-              <button class="tb-btn active" type="button" data-type="area" onclick="setChartType('area')">مساحة</button>
+              <button class="tb-btn" type="button" data-type="area" onclick="setChartType('area')">مساحة</button>
               <button class="tb-btn" type="button" data-type="line" onclick="setChartType('line')">خط</button>
-              <button class="tb-btn" type="button" data-type="candles" onclick="setChartType('candles')">شموع</button>
+              <button class="tb-btn active" type="button" data-type="candles" onclick="setChartType('candles')">شموع</button>
               <button class="tb-btn" type="button" data-type="heikin" onclick="setChartType('heikin')">هايكين آشي</button>
             </div>
           </div>
@@ -881,8 +948,8 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg>
             <span id="aiForecastBtnText">توقّع AI</span>
           </button>
-            <button type="button" class="ind-toggle-btn ema20" id="btnEma20" onclick="toggleOverlay('ema20')">EMA 20</button>
-            <button type="button" class="ind-toggle-btn ema50" id="btnEma50" onclick="toggleOverlay('ema50')">EMA 50</button>
+            <button type="button" class="ind-toggle-btn ema20 active" id="btnEma20" onclick="toggleOverlay('ema20')">EMA 20</button>
+            <button type="button" class="ind-toggle-btn ema50 active" id="btnEma50" onclick="toggleOverlay('ema50')">EMA 50</button>
             <button type="button" class="ind-toggle-btn boll" id="btnBoll" onclick="toggleOverlay('boll')">BOLL</button>
           </div>
           <div class="zoom-group">
@@ -917,8 +984,16 @@
           </button>
         </div>
 
-        <div class="chart-box">
-          <canvas id="priceChart"></canvas>
+        <div class="chart-box" id="chartBox">
+          <div class="tv-live-badge" id="tvLiveBadge">
+            <span class="tv-live-dot poll" id="tvLiveDot"></span>
+            <span class="tv-live-price" id="tvLivePrice">--</span>
+            <span class="tv-live-chg up" id="tvLiveChg">--</span>
+          </div>
+          <div id="tvChartHost"></div>
+          <button type="button" class="tv-reset-fab" onclick="resetZoomChart()" title="Reset view" aria-label="Reset view">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
         </div>
 
         <div class="levels-row">
@@ -1195,7 +1270,7 @@
     let currentLang = 'ar';
     let currentMarket = 'crypto';
     let currentTf = '1d';
-    let currentChartType = 'area';
+    let currentChartType = 'candles';
     let currentAsset = 'bitcoin';
     let isExpanded = false;
     let marketsCatalog = { crypto: [], stocks: [], forex: [] };
@@ -1554,6 +1629,7 @@
     }
 
     function selectAsset(assetId) {
+      closeLiveStream();
       currentAsset = assetId;
       updateFavStarUI();
       if (currentMarket !== 'forex') document.getElementById('assetSelect').value = assetId;
@@ -1571,11 +1647,267 @@
       runAll(true);
     }
 
+    let tvChart = null;
+    let tvMainSeries = null;
+    let tvVolSeries = null;
+    let tvEma20Series = null;
+    let tvEma50Series = null;
+    let tvBollUpSeries = null;
+    let tvBollLoSeries = null;
+    let tvAiSeries = null;
+    let tvPriceLines = [];
+    let tvResizeObs = null;
+    let tvLastBar = null;
+    let tvBasePrice = 0;
+    let tvLiveWs = null;
+    let tvLiveWsSymbol = '';
+    let tvLastTickPrice = 0;
+    let tvChartKey = '';
+    let tvSeriesVisible = { main: true, sup: true, res: true, target: true };
+    let tvStepSec = 60;
+
+    const BINANCE_WS_MAP = {
+      bitcoin: 'btcusdt',
+      ethereum: 'ethusdt',
+      solana: 'solusdt',
+      ripple: 'xrpusdt',
+      binancecoin: 'bnbusdt',
+      cardano: 'adausdt',
+      dogecoin: 'dogeusdt',
+      chainlink: 'linkusdt',
+      'avalanche-2': 'avaxusdt',
+      'the-open-network': 'tonusdt',
+      litecoin: 'ltcusdt',
+      polkadot: 'dotusdt',
+      sui: 'suiusdt',
+      near: 'nearusdt',
+      tron: 'trxusdt',
+    };
+
+    function tvThemeOpts() {
+      const light = document.documentElement.getAttribute('data-theme') === 'light';
+      return {
+        layout: {
+          background: { type: 'solid', color: 'transparent' },
+          textColor: light ? '#475569' : '#9ca3af',
+          fontFamily: 'Inter, Cairo, sans-serif',
+          fontSize: 11,
+        },
+        grid: {
+          vertLines: { color: light ? 'rgba(15,23,42,0.06)' : 'rgba(255,255,255,0.05)' },
+          horzLines: { color: light ? 'rgba(15,23,42,0.06)' : 'rgba(255,255,255,0.05)' },
+        },
+        crosshair: {
+          mode: LightweightCharts.CrosshairMode.Normal,
+          vertLine: { color: light ? 'rgba(15,23,42,0.28)' : 'rgba(255,255,255,0.28)', labelBackgroundColor: light ? '#334155' : '#27272a' },
+          horzLine: { color: light ? 'rgba(15,23,42,0.28)' : 'rgba(255,255,255,0.28)', labelBackgroundColor: light ? '#334155' : '#27272a' },
+        },
+        rightPriceScale: {
+          borderColor: light ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.08)',
+          scaleMargins: { top: 0.12, bottom: 0.24 },
+          autoScale: true,
+        },
+        timeScale: {
+          borderColor: light ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.08)',
+          timeVisible: true,
+          secondsVisible: currentTf === '1m',
+          rightOffset: showAiForecast ? 10 : 5,
+          barSpacing: 7,
+          minBarSpacing: 2,
+        },
+        handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },
+        handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
+      };
+    }
+
+    function ensureTvChart() {
+      const host = document.getElementById('tvChartHost');
+      if (!host) return null;
+      if (tvChart) return tvChart;
+      if (typeof LightweightCharts === 'undefined') return null;
+
+      tvChart = LightweightCharts.createChart(host, {
+        width: host.clientWidth || 320,
+        height: host.clientHeight || 360,
+        ...tvThemeOpts(),
+      });
+      priceChart = tvChart;
+
+      tvChart.subscribeCrosshairMove((param) => {
+        if (!tvMainSeries) return;
+        if (param && param.time && param.seriesData) {
+          const bar = param.seriesData.get(tvMainSeries);
+          if (bar) {
+            const p = bar.close ?? bar.value;
+            updateOhlcBar({
+              ts: Number(param.time) * 1000,
+              open: bar.open ?? p,
+              high: bar.high ?? p,
+              low: bar.low ?? p,
+              close: p,
+              price: p,
+            });
+            updateTvLiveBadge(p, tvBasePrice, false);
+            return;
+          }
+        }
+        if (tvLastBar) {
+          updateOhlcBar({
+            ts: tvLastBar.time * 1000,
+            open: tvLastBar.open,
+            high: tvLastBar.high,
+            low: tvLastBar.low,
+            close: tvLastBar.close,
+            price: tvLastBar.close,
+          });
+          updateTvLiveBadge(tvLastBar.close, tvBasePrice, false);
+        }
+      });
+
+      if (window.ResizeObserver && !tvResizeObs) {
+        tvResizeObs = new ResizeObserver(() => {
+          if (tvChart && host.clientWidth > 0 && host.clientHeight > 0) {
+            tvChart.applyOptions({ width: host.clientWidth, height: host.clientHeight });
+          }
+        });
+        tvResizeObs.observe(host);
+      }
+      return tvChart;
+    }
+
+    function updateTvLiveBadge(price, basePrice, flash = false) {
+      const pEl = document.getElementById('tvLivePrice');
+      const cEl = document.getElementById('tvLiveChg');
+      const dot = document.getElementById('tvLiveDot');
+      if (!pEl || !cEl || !Number.isFinite(price)) return;
+      const diff = basePrice > 0 ? (price - basePrice) : 0;
+      const pct = basePrice > 0 ? (diff / basePrice) * 100 : 0;
+      const isUp = diff >= 0;
+      const fmt = price >= 100 ? price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        : (price >= 1 ? price.toFixed(4) : price.toFixed(6));
+      const fmtDiff = Math.abs(diff) >= 1 ? Math.abs(diff).toFixed(2) : Math.abs(diff).toFixed(4);
+      pEl.textContent = fmt;
+      cEl.textContent = `${isUp ? '+' : '-'}${fmtDiff} (${isUp ? '+' : ''}${pct.toFixed(2)}%)`;
+      cEl.className = `tv-live-chg ${isUp ? 'up' : 'down'}`;
+      if (dot && !dot.classList.contains('poll')) dot.classList.toggle('down', !isUp);
+
+      if (flash && tvLastTickPrice > 0 && price !== tvLastTickPrice) {
+        const up = price > tvLastTickPrice;
+        const cls = up ? 'price-flash-up' : 'price-flash-down';
+        const topPriceEl = document.getElementById('valPrice');
+        pEl.classList.remove('price-flash-up', 'price-flash-down');
+        pEl.classList.add(cls);
+        if (topPriceEl) {
+          topPriceEl.classList.remove('price-flash-up', 'price-flash-down');
+          topPriceEl.classList.add(cls);
+          setTimeout(() => topPriceEl.classList.remove(cls), 260);
+        }
+        setTimeout(() => pEl.classList.remove(cls), 260);
+      }
+    }
+
+    function closeLiveStream() {
+      if (tvLiveWs) {
+        try { tvLiveWs.onclose = null; tvLiveWs.close(); } catch (_) {}
+        tvLiveWs = null;
+        tvLiveWsSymbol = '';
+      }
+      const dot = document.getElementById('tvLiveDot');
+      if (dot) dot.classList.add('poll');
+    }
+
+    function startLiveStream(assetId) {
+      const sym = BINANCE_WS_MAP[assetId];
+      if (!sym) {
+        closeLiveStream();
+        return;
+      }
+      if (tvLiveWs && tvLiveWsSymbol === sym && tvLiveWs.readyState <= 1) return;
+      closeLiveStream();
+      tvLiveWsSymbol = sym;
+      try {
+        const ws = new WebSocket(`wss://stream.binance.com:9443/ws/${sym}@trade`);
+        tvLiveWs = ws;
+        ws.onopen = () => {
+          const dot = document.getElementById('tvLiveDot');
+          if (dot) dot.classList.remove('poll');
+        };
+        ws.onmessage = (ev) => {
+          if (!tvMainSeries || !tvLastBar) return;
+          try {
+            const msg = JSON.parse(ev.data);
+            const p = parseFloat(msg.p);
+            const q = parseFloat(msg.q || 0);
+            if (!Number.isFinite(p) || p <= 0) return;
+
+            const tradeSec = Math.floor((msg.T || Date.now()) / 1000);
+            const step = Math.max(60, tvStepSec || 60);
+            if (tradeSec >= tvLastBar.time + step) {
+              const barTime = Math.floor(tradeSec / step) * step;
+              tvLastBar = { time: barTime, open: p, high: p, low: p, close: p, volume: q };
+            } else {
+              tvLastBar.close = p;
+              if (p > tvLastBar.high) tvLastBar.high = p;
+              if (p < tvLastBar.low) tvLastBar.low = p;
+              tvLastBar.volume = (tvLastBar.volume || 0) + q;
+            }
+
+            if (currentChartType === 'candles' || currentChartType === 'heikin') {
+              tvMainSeries.update({
+                time: tvLastBar.time,
+                open: tvLastBar.open,
+                high: tvLastBar.high,
+                low: tvLastBar.low,
+                close: tvLastBar.close,
+              });
+            } else {
+              tvMainSeries.update({ time: tvLastBar.time, value: tvLastBar.close });
+            }
+
+            if (tvVolSeries) {
+              const upBar = tvLastBar.close >= tvLastBar.open;
+              tvVolSeries.update({
+                time: tvLastBar.time,
+                value: tvLastBar.volume || 0,
+                color: upBar ? 'rgba(8, 153, 129, 0.38)' : 'rgba(242, 54, 69, 0.38)',
+              });
+            }
+
+            updateTvLiveBadge(p, tvBasePrice, true);
+            updateOhlcBar({
+              ts: tvLastBar.time * 1000,
+              open: tvLastBar.open,
+              high: tvLastBar.high,
+              low: tvLastBar.low,
+              close: tvLastBar.close,
+              price: tvLastBar.close,
+            });
+            const topPriceEl = document.getElementById('valPrice');
+            if (topPriceEl) {
+              topPriceEl.textContent = p >= 100
+                ? `$${p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                : `$${p >= 1 ? p.toFixed(4) : p.toFixed(6)}`;
+            }
+            tvLastTickPrice = p;
+          } catch (_) {}
+        };
+        ws.onclose = () => {
+          const dot = document.getElementById('tvLiveDot');
+          if (dot) dot.classList.add('poll');
+        };
+        ws.onerror = () => {
+          const dot = document.getElementById('tvLiveDot');
+          if (dot) dot.classList.add('poll');
+        };
+      } catch (_) {}
+    }
+
     function setChartType(type) {
       if (currentChartType === type) return;
       currentChartType = type;
       document.querySelectorAll('#typeGroup .tb-btn').forEach(b => b.classList.toggle('active', b.dataset.type === type));
-      if (lastChartData) renderChart(lastChartData, lastAiData, false);
+      updateLevelLabels();
+      if (lastChartData) renderChart(lastChartData, lastAiData, true);
     }
 
     function toggleExpandChart() {
@@ -1586,20 +1918,22 @@
         ? '<path d="M9 4v5H4" /><path d="M15 4v5h5" /><path d="M9 20v-5H4" /><path d="M15 20v-5h5" />'
         : '<path d="M4 9V4h5" /><path d="M20 9V4h-5" /><path d="M4 15v5h5" /><path d="M20 15v5h-5" />';
 
+      const host = document.getElementById('tvChartHost');
       const start = performance.now();
       function tick(now) {
-        if (priceChart) priceChart.resize();
+        if (tvChart && host && host.clientWidth > 0 && host.clientHeight > 0) {
+          tvChart.applyOptions({ width: host.clientWidth, height: host.clientHeight });
+        }
         if (now - start < 820) requestAnimationFrame(tick);
       }
       requestAnimationFrame(tick);
     }
 
     function toggleDataset(idx, btnEl) {
-      if (!priceChart || !priceChart.data.datasets[idx]) return;
-      const visible = priceChart.isDatasetVisible(idx);
-      priceChart.setDatasetVisibility(idx, !visible);
-      btnEl.classList.toggle('muted', visible);
-      priceChart.update();
+      const key = idx === 0 ? 'main' : (idx === 1 ? 'sup' : (idx === 2 ? 'res' : 'target'));
+      tvSeriesVisible[key] = !tvSeriesVisible[key];
+      btnEl.classList.toggle('muted', !tvSeriesVisible[key]);
+      if (lastChartData) renderChart(lastChartData, lastAiData, false);
     }
 
     function toggleMenuDropdown(id) {
@@ -1623,374 +1957,294 @@
       loadChartAndAi(true);
     }
 
-
-    function fmtAxisPrice(val, visibleSpan) {
-      const n = Number(val);
-      if (!Number.isFinite(n)) return '--';
-      const prefix = (currentMarket === 'forex' && Math.abs(n) < 10) ? '' : '$';
-      const span = Math.abs(Number(visibleSpan) || 0);
-      let decimals = 2;
-      if (Math.abs(n) < 0.0001 || (span > 0 && span < 0.00005)) decimals = 8;
-      else if (Math.abs(n) < 0.01 || (span > 0 && span < 0.002)) decimals = 6;
-      else if (Math.abs(n) < 1 || (span > 0 && span < 0.02)) decimals = 5;
-      else if (Math.abs(n) < 10 || (span > 0 && span < 0.25)) decimals = 4;
-      else if (span > 0 && span < 2) decimals = 3;
-      else if (span > 0 && span < 20) decimals = 2;
-      return prefix + n.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    function clearTvSeries() {
+      if (!tvChart) return;
+      [tvMainSeries, tvVolSeries, tvEma20Series, tvEma50Series, tvBollUpSeries, tvBollLoSeries, tvAiSeries].forEach(s => {
+        if (s) { try { tvChart.removeSeries(s); } catch (_) {} }
+      });
+      tvMainSeries = tvVolSeries = tvEma20Series = tvEma50Series = tvBollUpSeries = tvBollLoSeries = tvAiSeries = null;
+      tvPriceLines = [];
     }
 
-    function autoFitVisibleYAxis(chart) {
-      if (compareMode) return;
-      if (!chart || !chart.scales || !chart.scales.x || !chart.scales.y) return;
-      const xMin = Math.max(0, Math.floor(chart.scales.x.min ?? 0));
-      const xMax = Math.min(chart.data.labels.length - 1, Math.ceil(chart.scales.x.max ?? (chart.data.labels.length - 1)));
-      let lo = Infinity;
-      let hi = -Infinity;
+    function zoomChart(factor) {
+      if (!tvChart) return;
+      const range = tvChart.timeScale().getVisibleLogicalRange();
+      if (!range) return;
+      const mid = (range.from + range.to) / 2;
+      const half = ((range.to - range.from) / 2) / factor;
+      tvChart.timeScale().setVisibleLogicalRange({ from: mid - half, to: mid + half });
+    }
 
-      // Fit strictly to visible real candles + visible AI forecast curve (allow S/R/target to go off-screen on zoom!)
-      for (let i = xMin; i <= xMax; i++) {
-        const c = activeCandles[i];
-        if (c && Number.isFinite(c.low) && Number.isFinite(c.high)) {
-          if (c.low < lo) lo = c.low;
-          if (c.high > hi) hi = c.high;
-        }
-        if (showAiForecast) {
-          for (const ds of chart.data.datasets) {
-            if (ds._isAiForecast || ds.label === 'AI Upper Band' || ds.label === 'AI Lower Band') {
-              const v = ds.data[i];
-              if (Number.isFinite(v)) {
-                if (v < lo) lo = v;
-                if (v > hi) hi = v;
-              }
-            }
-          }
+    function resetZoomChart() {
+      if (!tvChart) return;
+      tvChart.timeScale().fitContent();
+      tvChart.priceScale('right').applyOptions({ autoScale: true });
+    }
+
+    function toTvBars(points) {
+      const seen = new Map();
+      points.forEach(pt => {
+        const t = Math.floor(Number(pt.ts) / 1000);
+        if (!Number.isFinite(t)) return;
+        const c = Number(pt.close ?? pt.price);
+        if (!Number.isFinite(c) || c <= 0) return;
+        const o = Number(pt.open ?? c);
+        const h = Number(pt.high ?? Math.max(o, c));
+        const l = Number(pt.low ?? Math.min(o, c));
+        const v = Number(pt.volume ?? 0);
+        seen.set(t, { time: t, open: o, high: h, low: l, close: c, volume: v });
+      });
+      return Array.from(seen.values()).sort((a, b) => a.time - b.time);
+    }
+
+    function calcEmaTv(bars, period) {
+      if (!bars.length) return [];
+      const k = 2 / (period + 1);
+      let ema = bars[0].close;
+      const out = [];
+      for (let i = 0; i < bars.length; i++) {
+        ema = i === 0 ? bars[0].close : (bars[i].close * k + ema * (1 - k));
+        if (i >= Math.min(period - 1, bars.length - 1)) {
+          out.push({ time: bars[i].time, value: ema });
         }
       }
-      if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi <= lo) return;
-      const span = hi - lo;
-      const pad = span * 0.08;
-      chart.options.scales.y.min = lo - pad;
-      chart.options.scales.y.max = hi + pad;
-      chart.options.scales.y.ticks.callback = (v) => fmtAxisPrice(v, span);
-      chart.update('none');
+      return out;
     }
 
-    let touchpadBound = false;
-    function bindTouchpadGestures() {
-      if (touchpadBound) return;
-      const canvas = document.getElementById('priceChart');
-      if (!canvas) return;
-      touchpadBound = true;
-      canvas.addEventListener('wheel', (e) => {
-        if (!priceChart || !priceChart.scales || !priceChart.scales.x) return;
-        const absX = Math.abs(e.deltaX);
-        const absY = Math.abs(e.deltaY);
-        // Horizontal two-finger swipe on laptop touchpad -> pan left / right smoothly!
-        if (absX > absY && absX > 0.5 && !e.ctrlKey) {
-          e.preventDefault();
-          const xScale = priceChart.scales.x;
-          const visibleCount = Math.max(4, xScale.max - xScale.min);
-          const shiftPx = (e.deltaX / Math.max(180, canvas.clientWidth)) * visibleCount * 1.15;
-          let nextMin = xScale.min + shiftPx;
-          let nextMax = xScale.max + shiftPx;
-          const maxIdx = priceChart.data.labels.length - 1;
-          if (nextMin < 0) { nextMax -= nextMin; nextMin = 0; }
-          if (nextMax > maxIdx) { nextMin -= (nextMax - maxIdx); nextMax = maxIdx; }
-          priceChart.options.scales.x.min = Math.max(0, nextMin);
-          priceChart.options.scales.x.max = Math.min(maxIdx, nextMax);
-          autoFitVisibleYAxis(priceChart);
-        }
-      }, { passive: false });
-    }
-
-    function zoomChart(factor) { if (priceChart && typeof priceChart.zoom === 'function') priceChart.zoom(factor); }
-    function resetZoomChart() {
-      if (!priceChart) return;
-      delete priceChart.options.scales.x.min;
-      delete priceChart.options.scales.x.max;
-      if (typeof priceChart.resetZoom === 'function') priceChart.resetZoom();
-      autoFitVisibleYAxis(priceChart);
+    function calcBollTv(bars, period = 20, mult = 2) {
+      const up = [], lo = [];
+      for (let i = 0; i < bars.length; i++) {
+        if (i < period - 1) continue;
+        const slice = bars.slice(i - period + 1, i + 1);
+        const mean = slice.reduce((a, b) => a + b.close, 0) / period;
+        const variance = slice.reduce((a, b) => a + (b.close - mean) ** 2, 0) / period;
+        const sd = Math.sqrt(variance);
+        up.push({ time: bars[i].time, value: mean + mult * sd });
+        lo.push({ time: bars[i].time, value: mean - mult * sd });
+      }
+      return { up, lo };
     }
 
     function renderChart(chartData, aiData, animate = true) {
       if (!chartData || !chartData.points || !chartData.points.length) return;
-      const cs = getComputedStyle(document.documentElement);
-      const gridColor = cs.getPropertyValue('--grid-line').trim();
-      const tickColor = cs.getPropertyValue('--tick-color').trim();
-      const textColor = cs.getPropertyValue('--text').trim();
+      const chart = ensureTvChart();
+      if (!chart) return;
+
+      chart.applyOptions(tvThemeOpts());
 
       const rawPoints = chartData.points;
       activeCandles = currentChartType === 'heikin' ? computeHeikinAshi(rawPoints) : rawPoints;
-      updateOhlcBar(activeCandles[activeCandles.length - 1]);
-      const isCandleMode = currentChartType === 'candles' || currentChartType === 'heikin';
+      const bars = toTvBars(activeCandles);
+      if (!bars.length) return;
 
-      const labels = activeCandles.map(pt => formatLabel(pt.ts, chartData.timeframe || currentTf));
-      const prices = activeCandles.map(pt => pt.close ?? pt.price);
-      const isUp = prices[prices.length - 1] >= prices[0];
-      const lineColor = isUp ? '#22c55e' : '#ef4444';
-      document.getElementById('priceLegendLine').style.setProperty('--price-color', lineColor);
-
-      // Compute clean Y bounds from actual candle highs/lows so chart NEVER flattens or hits $0
-      const allLows = activeCandles.map(c => c.low);
-      const allHighs = activeCandles.map(c => c.high);
-      const yMinRaw = Math.min(...allLows);
-      const yMaxRaw = Math.max(...allHighs);
-      const padBase = Math.max((yMaxRaw - yMinRaw) * 0.08, yMaxRaw * 0.004);
-
-      const ctx = document.getElementById('priceChart').getContext('2d');
-      const gradient = ctx.createLinearGradient(0, 0, 0, 420);
-      gradient.addColorStop(0, isUp ? 'rgba(34, 197, 94, 0.24)' : 'rgba(239, 68, 68, 0.22)');
-      gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
-
-      const datasets = [
-        {
-          label: I18N[currentLang].legendPrice,
-          data: [...prices],
-          borderColor: isCandleMode ? 'rgba(0,0,0,0)' : lineColor,
-          backgroundColor: currentChartType === 'area' ? gradient : 'transparent',
-          borderWidth: isCandleMode ? 0 : 2.3,
-          fill: currentChartType === 'area',
-          tension: 0.22,
-          pointRadius: 0,
-          pointHoverRadius: isCandleMode ? 0 : 5,
-        },
-        {
-          label: I18N[currentLang].legendSupport,
-          data: labels.map(() => chartData.support),
-          borderColor: '#22c55e', borderWidth: 1.4, borderDash: [6, 5], pointRadius: 0, fill: false,
-        },
-        {
-          label: I18N[currentLang].legendResistance,
-          data: labels.map(() => chartData.resistance),
-          borderColor: '#f59e0b', borderWidth: 1.4, borderDash: [6, 5], pointRadius: 0, fill: false,
-        }
-      ];
-
-      let yMinFinal = yMinRaw;
-      let yMaxFinal = yMaxRaw;
-      if (aiData && aiData.bullish_target) {
-        datasets.push({
-          label: I18N[currentLang].legendTarget,
-          data: labels.map(() => aiData.bullish_target),
-          borderColor: '#a78bfa', borderWidth: 1.5, borderDash: [2, 4], pointRadius: 0, fill: false,
-        });
+      tvBasePrice = bars[0].open || bars[0].close;
+      tvLastBar = { ...bars[bars.length - 1] };
+      if (bars.length >= 2) {
+        const diff = bars[bars.length - 1].time - bars[bars.length - 2].time;
+        if (diff > 0) tvStepSec = diff;
       }
 
-      if (showAiForecast && prices.length > 2) {
-        // Compress history to < 1/3 of chart width so the AI future wave dominates!
-        const histKeep = Math.max(6, Math.min(10, Math.round(prices.length * 0.25)));
-        const trimStart = Math.max(0, prices.length - histKeep);
-        activeCandles = activeCandles.slice(trimStart);
-        labels.splice(0, trimStart);
-        prices.splice(0, trimStart);
-        datasets.forEach(ds => { ds.data = ds.data.slice(trimStart); });
+      const lastClose = tvLastBar.close;
+      const decimals = lastClose >= 100 ? 2 : (lastClose >= 1 ? 4 : 6);
+      const minMove = lastClose >= 100 ? 0.01 : (lastClose >= 1 ? 0.0001 : 0.000001);
 
-        // Recompute Y bounds from visible history
-        yMinFinal = Math.min(...activeCandles.map(c => c.low));
-        yMaxFinal = Math.max(...activeCandles.map(c => c.high));
+      const newKey = `${currentAsset}|${currentTf}|${currentChartType}|${showAiForecast}|${overlays.ema20}|${overlays.ema50}|${overlays.boll}|${tvSeriesVisible.main}|${tvSeriesVisible.sup}|${tvSeriesVisible.res}|${tvSeriesVisible.target}`;
+      const sameStructure = (tvChartKey === newKey && tvMainSeries && !animate);
 
-        const steps = currentTf === '1y' ? 24 : 20;
-        const lastP = Number(prices[prices.length - 1]);
-        const lastTs = activeCandles[activeCandles.length - 1]?.ts || Date.now();
-        const trendMode = (aiData && aiData.trend) ? aiData.trend : (isUp ? 'BULLISH' : 'BEARISH');
-        const isBearForecast = trendMode === 'BEARISH';
+      if (!sameStructure) {
+        const savedRange = tvChartKey.startsWith(`${currentAsset}|${currentTf}|`)
+          ? chart.timeScale().getVisibleLogicalRange()
+          : null;
 
-        const targetBase = (aiData && Number(aiData.base_target) > 0)
-          ? Number(aiData.base_target)
-          : lastP * (isBearForecast ? 0.94 : 1.05);
-        const targetBull = (aiData && Number(aiData.bullish_target) > 0)
-          ? Number(aiData.bullish_target)
-          : Math.max(targetBase * 1.05, lastP * 1.08);
-        const targetBear = (aiData && Number(aiData.bearish_target) > 0)
-          ? Number(aiData.bearish_target)
-          : Math.min(targetBase * 0.95, lastP * 0.92);
+        clearTvSeries();
+        tvChartKey = newKey;
 
-        // Real future timestamp step in MILLISECONDS matching TradingView / Binance
-        const totalMsMap = {
-          '1m': 20 * 60 * 1000,            // +20 min
-          '30m': 10 * 60 * 60 * 1000,      // +10 hours
-          '1h': 24 * 60 * 60 * 1000,       // +1 day
-          '1d': 20 * 86400 * 1000,         // +20 days (daily ticks)
-          '1w': 14 * 86400 * 1000,         // +2 weeks (daily ticks)
-          '1mo': 30 * 86400 * 1000,        // +30 days (daily ticks)
-          '1y': 365 * 86400 * 1000,        // +12 months
-          'max': 5 * 365 * 86400 * 1000,   // +5 years
-        };
-        const stepMs = (totalMsMap[currentTf] || 20 * 86400 * 1000) / steps;
-        const futureLabels = [];
-        for (let i = 1; i <= steps; i++) {
-          const fTs = lastTs + stepMs * i;
-          futureLabels.push(formatLabel(fTs, currentTf));
+        const isCandle = currentChartType === 'candles' || currentChartType === 'heikin';
+        const priceFormat = { type: 'price', precision: decimals, minMove };
+
+        if (isCandle) {
+          tvMainSeries = chart.addCandlestickSeries({
+            upColor: '#089981',
+            downColor: '#f23645',
+            borderVisible: false,
+            wickUpColor: '#089981',
+            wickDownColor: '#f23645',
+            visible: tvSeriesVisible.main,
+            priceLineVisible: true,
+            lastValueVisible: true,
+            priceLineStyle: LightweightCharts.LineStyle.Dashed,
+            priceLineWidth: 1,
+            priceFormat,
+          });
+        } else if (currentChartType === 'area') {
+          const isUp = lastClose >= tvBasePrice;
+          tvMainSeries = chart.addAreaSeries({
+            lineColor: isUp ? '#089981' : '#f23645',
+            topColor: isUp ? 'rgba(8, 153, 129, 0.34)' : 'rgba(242, 54, 69, 0.34)',
+            bottomColor: 'rgba(8, 153, 129, 0.0)',
+            lineWidth: 2,
+            visible: tvSeriesVisible.main,
+            priceLineStyle: LightweightCharts.LineStyle.Dashed,
+            priceFormat,
+          });
+        } else {
+          const isUp = lastClose >= tvBasePrice;
+          tvMainSeries = chart.addLineSeries({
+            color: isUp ? '#089981' : '#f23645',
+            lineWidth: 2,
+            visible: tvSeriesVisible.main,
+            priceLineStyle: LightweightCharts.LineStyle.Dashed,
+            priceFormat,
+          });
         }
 
-        const padNulls = new Array(labels.length - 1).fill(null);
-        const baseCurve = [...padNulls, lastP];
-        const bullCurve = [...padNulls, lastP];
-        const bearCurve = [...padNulls, lastP];
-        const waveAmp = Math.max(Math.abs(targetBull - targetBear) * 0.14, lastP * 0.009);
-
-        for (let i = 1; i <= steps; i++) {
-          const tFrac = i / steps;
-          const ease = 1 - Math.pow(1 - tFrac, 1.85);
-          const wave = (Math.sin(tFrac * Math.PI * 3.4) * 0.72 + Math.cos(tFrac * Math.PI * 6.0) * 0.28) * waveAmp * (0.45 + 0.55 * Math.sin(tFrac * Math.PI));
-          const bp = lastP + (targetBase - lastP) * ease + wave;
-          const hp = lastP + (targetBull - lastP) * ease + wave * 0.45;
-          const lp = lastP + (targetBear - lastP) * ease + wave * 0.45;
-          baseCurve.push(bp);
-          bullCurve.push(hp);
-          bearCurve.push(lp);
-          yMinFinal = Math.min(yMinFinal, lp, bp);
-          yMaxFinal = Math.max(yMaxFinal, hp, bp);
-        }
-
-        const fullLabels = [...labels, ...futureLabels];
-        labels.length = 0;
-        labels.push(...fullLabels);
-        datasets.forEach(ds => {
-          ds.data = [...ds.data, ...new Array(steps).fill(null)];
+        tvVolSeries = chart.addHistogramSeries({
+          priceFormat: { type: 'volume' },
+          priceScaleId: 'vol',
+          lastValueVisible: false,
+          priceLineVisible: false,
+        });
+        chart.priceScale('vol').applyOptions({
+          scaleMargins: { top: 0.78, bottom: 0 },
+          visible: false,
         });
 
-        const forecastColor = isBearForecast ? '#f43f5e' : '#38bdf8';
-        const bandBg = isBearForecast ? 'rgba(244, 63, 94, 0.11)' : 'rgba(167, 139, 250, 0.11)';
-        const bandStroke = isBearForecast ? 'rgba(244, 63, 94, 0.38)' : 'rgba(167, 139, 250, 0.40)';
-
-        datasets.push({
-          label: 'AI Upper Band',
-          data: bullCurve,
-          borderColor: bandStroke,
-          borderWidth: 1,
-          borderDash: [3, 4],
-          pointRadius: 0,
-          fill: '+1',
-          backgroundColor: bandBg,
-          tension: 0.42,
-        });
-        datasets.push({
-          label: 'AI Lower Band',
-          data: bearCurve,
-          borderColor: bandStroke,
-          borderWidth: 1,
-          borderDash: [3, 4],
-          pointRadius: 0,
-          fill: false,
-          tension: 0.42,
-        });
-        datasets.push({
-          label: I18N[currentLang].forecastLabel || 'AI Forecast',
-          data: baseCurve,
-          borderColor: forecastColor,
-          borderWidth: 2.8,
-          borderDash: [7, 5],
-          pointRadius: baseCurve.map((_, idx) => idx === baseCurve.length - 1 ? 6 : 0),
-          pointBackgroundColor: forecastColor,
-          pointBorderColor: '#ffffff',
-          pointBorderWidth: 1.8,
-          fill: false,
-          tension: 0.42,
-          _isAiForecast: true,
-          _isBearForecast: isBearForecast,
-        });
-      }
-
-
-      // Pro Overlays (EMA 20 / EMA 50 / Bollinger Bands) when NOT in Compare % mode
-      if (true) {
-        const allCloses = activeCandles.map(pt => pt.close ?? pt.price);
         if (overlays.ema20) {
-          datasets.push({
-            label: 'EMA 20', data: calcEMA(allCloses, 20),
-            borderColor: '#38bdf8', borderWidth: 1.6, pointRadius: 0, fill: false, tension: 0.25,
+          tvEma20Series = chart.addLineSeries({
+            color: '#38bdf8',
+            lineWidth: 1.5,
+            priceLineVisible: false,
+            lastValueVisible: false,
+            crosshairMarkerVisible: false,
           });
         }
         if (overlays.ema50) {
-          datasets.push({
-            label: 'EMA 50', data: calcEMA(allCloses, 50),
-            borderColor: '#fb923c', borderWidth: 1.6, pointRadius: 0, fill: false, tension: 0.25,
+          tvEma50Series = chart.addLineSeries({
+            color: '#6366f1',
+            lineWidth: 1.5,
+            priceLineVisible: false,
+            lastValueVisible: false,
+            crosshairMarkerVisible: false,
           });
         }
         if (overlays.boll) {
-          const bb = calcBollinger(allCloses, 20, 2);
-          datasets.push({
-            label: 'BOLL Upper', data: bb.upper,
-            borderColor: 'rgba(167, 139, 250, 0.55)', borderWidth: 1.1, borderDash: [4, 4], pointRadius: 0, fill: false,
+          tvBollUpSeries = chart.addLineSeries({
+            color: 'rgba(167, 139, 250, 0.7)',
+            lineWidth: 1.2,
+            lineStyle: LightweightCharts.LineStyle.Dashed,
+            priceLineVisible: false,
+            lastValueVisible: false,
+            crosshairMarkerVisible: false,
           });
-          datasets.push({
-            label: 'BOLL Lower', data: bb.lower,
-            borderColor: 'rgba(167, 139, 250, 0.55)', borderWidth: 1.1, borderDash: [4, 4], pointRadius: 0, fill: '-1',
-            backgroundColor: 'rgba(167, 139, 250, 0.06)',
+          tvBollLoSeries = chart.addLineSeries({
+            color: 'rgba(167, 139, 250, 0.7)',
+            lineWidth: 1.2,
+            lineStyle: LightweightCharts.LineStyle.Dashed,
+            priceLineVisible: false,
+            lastValueVisible: false,
+            crosshairMarkerVisible: false,
           });
+        }
+
+        if (showAiForecast) {
+          const isBear = aiData && aiData.trend === 'BEARISH';
+          tvAiSeries = chart.addLineSeries({
+            color: isBear ? '#f23645' : '#a855f7',
+            lineWidth: 2,
+            lineStyle: LightweightCharts.LineStyle.Dashed,
+            priceLineVisible: false,
+            lastValueVisible: true,
+            title: isBear ? 'AI ↓' : 'AI ↑',
+            priceFormat,
+          });
+        }
+
+        if (savedRange && !animate) {
+          setTimeout(() => {
+            try { chart.timeScale().setVisibleLogicalRange(savedRange); } catch (_) {}
+          }, 0);
         }
       }
 
-      let savedZoom = null;
-      const sameView = priceChart && priceChart._assetKey === currentAsset && priceChart._tfKey === currentTf && priceChart._forecastKey === showAiForecast && priceChart._typeKey === currentChartType;
-      if (!animate && sameView && priceChart.scales && priceChart.scales.x) {
-        const totalMax = labels.length - 1;
-        const curMin = priceChart.scales.x.min;
-        const curMax = priceChart.scales.x.max;
-        if (Number.isFinite(curMin) && Number.isFinite(curMax) && (curMin > 0.5 || curMax < totalMax - 0.5)) {
-          savedZoom = { min: curMin, max: curMax };
-        }
+      const isCandle = currentChartType === 'candles' || currentChartType === 'heikin';
+      if (isCandle) {
+        tvMainSeries.setData(bars.map(b => ({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close })));
+      } else {
+        tvMainSeries.setData(bars.map(b => ({ time: b.time, value: b.close })));
       }
-      if (priceChart) priceChart.destroy();
-      priceChart = new Chart(ctx, {
-        type: 'line',
-        data: { labels, datasets },
-        plugins: [candlePlugin, crosshairPlugin, aiForecastTagPlugin],
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          animation: animate ? { duration: 420, easing: 'easeOutQuart' } : false,
-          interaction: { mode: 'index', intersect: false },
-          onHover: (event, elements) => {
-            if (elements && elements.length) {
-              const idx = elements[0].index;
-              hoverIndex = idx;
-              if (activeCandles[idx]) updateOhlcBar(activeCandles[idx]);
-            } else {
-              hoverIndex = null;
-              if (activeCandles.length) updateOhlcBar(activeCandles[activeCandles.length - 1]);
-            }
-          },
-          plugins: {
-            legend: { display: false },
-            tooltip: { enabled: false }, // Binance-style top OHLC readout replaces boxy tooltip!
-            zoom: {
-              limits: { x: { min: 0, max: labels.length - 1, minRange: 5 } },
-              pan: {
-                enabled: true, mode: 'x',
-                onPanComplete: ({ chart }) => autoFitVisibleYAxis(chart),
-              },
-              zoom: {
-                wheel: { enabled: true, speed: 0.1 },
-                pinch: { enabled: true },
-                mode: 'x',
-                onZoomComplete: ({ chart }) => autoFitVisibleYAxis(chart),
-              }
-            }
-          },
-          scales: {
-            x: { ticks: { color: tickColor, maxTicksLimit: 8, font: { size: 11 } }, grid: { color: gridColor } },
-            y: {
-              beginAtZero: false,
-              min: yMinFinal - Math.max((yMaxFinal - yMinFinal) * 0.08, padBase),
-              max: yMaxFinal + Math.max((yMaxFinal - yMinFinal) * 0.08, padBase),
-              ticks: { color: tickColor, font: { size: 11 }, callback: (v) => fmtAxisPrice(v, Math.max(yMaxFinal - yMinFinal, 0)) },
-              grid: { color: gridColor }
-            }
-          }
+
+      if (tvVolSeries) {
+        tvVolSeries.setData(bars.map(b => ({
+          time: b.time,
+          value: b.volume > 0 ? b.volume : Math.abs(b.high - b.low) * 1000,
+          color: b.close >= b.open ? 'rgba(8, 153, 129, 0.36)' : 'rgba(242, 54, 69, 0.36)',
+        })));
+      }
+      if (tvEma20Series) tvEma20Series.setData(calcEmaTv(bars, 20));
+      if (tvEma50Series) tvEma50Series.setData(calcEmaTv(bars, 50));
+      if (tvBollUpSeries && tvBollLoSeries) {
+        const bb = calcBollTv(bars, 20, 2);
+        tvBollUpSeries.setData(bb.up);
+        tvBollLoSeries.setData(bb.lo);
+      }
+
+      tvPriceLines.forEach(pl => { try { tvMainSeries.removePriceLine(pl); } catch (_) {} });
+      tvPriceLines = [];
+      const sup = Number(chartData.support);
+      const res = Number(chartData.resistance);
+      const validAi = (activeAiAsset === currentAsset && activeAiTf === currentTf) ? aiData : null;
+      let target = null;
+      if (validAi) {
+        const isBear = validAi.trend === 'BEARISH';
+        target = Number(isBear ? (validAi.bear_target || validAi.support) : (validAi.bull_target || validAi.resistance));
+      }
+
+      if (tvSeriesVisible.sup && Number.isFinite(sup) && sup > 0) {
+        tvPriceLines.push(tvMainSeries.createPriceLine({
+          price: sup, color: '#089981', lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: true, title: 'S',
+        }));
+      }
+      if (tvSeriesVisible.res && Number.isFinite(res) && res > 0) {
+        tvPriceLines.push(tvMainSeries.createPriceLine({
+          price: res, color: '#f23645', lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: true, title: 'R',
+        }));
+      }
+      if (tvSeriesVisible.target && Number.isFinite(target) && target > 0) {
+        const isBear = validAi && validAi.trend === 'BEARISH';
+        tvPriceLines.push(tvMainSeries.createPriceLine({
+          price: target, color: isBear ? '#f23645' : '#a855f7', lineWidth: 1.5, lineStyle: LightweightCharts.LineStyle.Dotted, axisLabelVisible: true, title: 'AI',
+        }));
+      }
+
+      if (tvAiSeries && showAiForecast) {
+        const goal = Number.isFinite(target) && target > 0 ? target : (res > lastClose ? res : lastClose * 1.02);
+        const steps = 6;
+        const pts = [{ time: tvLastBar.time, value: lastClose }];
+        for (let i = 1; i <= steps; i++) {
+          const frac = i / steps;
+          const eased = 1 - Math.pow(1 - frac, 1.5);
+          pts.push({
+            time: tvLastBar.time + i * Math.max(60, tvStepSec),
+            value: lastClose + (goal - lastClose) * eased,
+          });
         }
+        tvAiSeries.setData(pts);
+      }
+
+      if (animate) {
+        chart.timeScale().fitContent();
+      }
+
+      updateOhlcBar({
+        ts: tvLastBar.time * 1000,
+        open: tvLastBar.open,
+        high: tvLastBar.high,
+        low: tvLastBar.low,
+        close: tvLastBar.close,
+        price: tvLastBar.close,
       });
-      priceChart._assetKey = currentAsset;
-      priceChart._tfKey = currentTf;
-      priceChart._forecastKey = showAiForecast;
-      priceChart._typeKey = currentChartType;
-      if (savedZoom) {
-        priceChart.options.scales.x.min = Math.max(0, savedZoom.min);
-        priceChart.options.scales.x.max = Math.min(labels.length - 1, savedZoom.max);
-        autoFitVisibleYAxis(priceChart);
-      }
-      bindTouchpadGestures();
+      updateTvLiveBadge(tvLastBar.close, tvBasePrice, false);
+      startLiveStream(currentAsset);
     }
 
     async function loadNews() {
@@ -2246,7 +2500,7 @@
 
 
     // === v16 Pro Features State ===
-    let overlays = { ema20: false, ema50: false, boll: false };
+    let overlays = { ema20: true, ema50: true, boll: false };
     let compareMode = false;
     let compareChartData = null;
     let watchlist = [];
@@ -2519,7 +2773,7 @@
       updateFavStarUI();
       renderWatchlistBar();
       await runAll(true);
-      setInterval(() => runAll(false), 3000);
+      setInterval(() => runAll(false), 2000);
       setInterval(() => loadNews(), 300000);
       setInterval(() => loadMarketRadar(), 300000);
     }
